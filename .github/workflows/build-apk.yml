@@ -41,30 +41,43 @@ jobs:
       - name: Web dosyalarını Android projesine kopyala
         run: npx cap sync android
 
+      # Aklımda uygulamasının şifreli imza anahtarı ve KEYSTORE_PASSWORD secret'ı kullanılır.
+      # Secret yoksa geçici (debug) anahtarla imzalanır.
       - name: İmza anahtarını hazırla
         id: sign
         env:
-          KEYSTORE_BASE64: ${{ secrets.DENEME_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+          KEYSTORE_PASSWORD="$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d '[:space:]')"
+          if [ -n "$KEYSTORE_PASSWORD" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in signing/anahtar.p12.enc \
+              -out "$RUNNER_TEMP/release.p12" \
+              -pass env:KEYSTORE_PASSWORD
+            {
+              echo "KEYSTORE_PATH=$RUNNER_TEMP/release.p12"
+              echo "KEY_ALIAS=aklimda"
+              echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "KEY_PASSWORD=$KEYSTORE_PASSWORD"
+            } >> "$GITHUB_ENV"
             echo "mode=sabit anahtar (güncelleme verileri korur)" >> "$GITHUB_OUTPUT"
           else
-            echo "mode=GEÇİCİ anahtar (sabit anahtar henüz eklenmedi; sonraki sürümün üstüne kurulamaz)" >> "$GITHUB_OUTPUT"
+            echo "mode=GEÇİCİ anahtar (sonraki sürümün üstüne kurulamaz)" >> "$GITHUB_OUTPUT"
           fi
 
       - name: APK derle
         working-directory: android
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          KEYSTORE_PASSWORD: ${{ secrets.DENEME_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.DENEME_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.DENEME_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: APK dosyasını adlandır
         run: cp android/app/build/outputs/apk/release/app-release.apk "deneme-analizi-${{ github.run_number }}.apk"
+
+      - name: İmzayı doğrula
+        run: |
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          "$APKSIGNER" verify --print-certs "deneme-analizi-${{ github.run_number }}.apk" | grep -i "certificate\|verif" | head -5 || true
 
       - uses: actions/upload-artifact@v4
         with:
