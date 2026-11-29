@@ -30,7 +30,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      - name: Android lisanslarını kabul et
+        run: |
+          SDKM="$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | head -1)"
+          yes | "$SDKM" --licenses > /dev/null || true
 
       - name: Bağımlılıkları kur
         run: npm ci
@@ -41,7 +44,7 @@ jobs:
       - name: İmza anahtarını hazırla
         id: sign
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.DENEME_KEYSTORE_BASE64 }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
@@ -55,9 +58,9 @@ jobs:
         working-directory: android
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.DENEME_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DENEME_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.DENEME_KEY_PASSWORD }}
         run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: APK dosyasını adlandır
@@ -72,7 +75,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "build-${{ github.run_number }}" "deneme-analizi-${{ github.run_number }}.apk" \
+          gh release create "deneme-analizi-${{ github.run_number }}" "deneme-analizi-${{ github.run_number }}.apk" \
             --target "${{ github.sha }}" \
             --title "Derleme ${{ github.run_number }}" \
             --notes "İmza: ${{ steps.sign.outputs.mode }}" \
