@@ -4,14 +4,17 @@
   "private": true,
   "description": "Deneme Analizi Android uygulaması",
   "scripts": {
-    "sync": "cap sync android"
+    "build": "node scripts/build.mjs",
+    "sync": "npm run build && cap sync android"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@capacitor/android": "^8.6.3",
     "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.6.3"
+    "@capacitor/cli": "^8.6.3",
+    "esbuild": "^0.28.2"
   }
 }

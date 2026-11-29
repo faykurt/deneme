@@ -38,8 +38,8 @@ jobs:
       - name: Bağımlılıkları kur
         run: npm ci
 
-      - name: Web dosyalarını Android projesine kopyala
-        run: npx cap sync android
+      - name: Uygulamayı derle ve Android projesine kopyala
+        run: npm run sync
 
       # Aklımda uygulamasının şifreli imza anahtarı ve KEYSTORE_PASSWORD secret'ı kullanılır.
       # Secret yoksa geçici (debug) anahtarla imzalanır.
