@@ -29,6 +29,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Android lisanslarını kabul et
         run: |
@@ -69,7 +70,14 @@ jobs:
         working-directory: android
         env:
           BUILD_NUMBER: ${{ github.run_number }}
-        run: ./gradlew assembleRelease --no-daemon --stacktrace
+        run: |
+          # Maven geçici olarak "çok fazla istek" (429) diyebilir; bekleyerek tekrar dene.
+          for i in 1 2 3 4 5; do
+            if ./gradlew assembleRelease --no-daemon --stacktrace; then exit 0; fi
+            echo "::warning::Derleme $i. denemede başarısız oldu, tekrar denenecek."
+            sleep $((i * 40))
+          done
+          exit 1
 
       - name: APK dosyasını adlandır
         run: cp android/app/build/outputs/apk/release/app-release.apk "deneme-analizi-${{ github.run_number }}.apk"
