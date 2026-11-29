@@ -42,6 +42,7 @@ const IC = {
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M5 15l4-4 3 3 6-7"/></svg>',
   topic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 6h14M5 12h10M5 18h6"/><circle cx="19" cy="17" r="2.5"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>',
   img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>'
 };
 const TICK = '<svg class="mk" viewBox="0 0 24 24"><path d="M3.5 13.5l5 5L21 5" fill="none" style="stroke:#e9539a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -140,7 +141,8 @@ SC.photos = cur => {
     body += '<div class="fld"><span class="lbl">Bu fotoğraflar hangi testin?</span><div class="chips">' + STRUCT[e.type].filter(t => e.order.indexOf(t.id) >= 0).map(t =>
       '<button class="chip' + (S.addTest === t.id ? ' on' : '') + '" data-a="addTest" data-v="' + t.id + '">' + t.name.replace(' Testi', '') + '</button>').join('') + '</div></div>';
   }
-  body += '<div class="pbtns"><button class="btn primary" data-a="pick">' + IC.img + ' Galeriden seç</button></div>' +
+  body += '<div class="pbtns"><button class="btn primary" data-a="pick">' + IC.img + ' Galeriden seç</button><button class="btn" data-a="cam">' + IC.cam + ' Fotoğraf çek</button></div>' +
+    '<p class="hint">Fotoğraf çekerken sayfayı düz tut, ışık yeterli olsun, sayfanın tamamı görünsün. Her dokunuşta bir fotoğraf çekilir, sırayla çek.</p>' +
     (n ? '<p class="hint">Fotoğraflar yükleme sırasına göre okunur. Yanlış olanı silip yeniden ekleyebilirsin.</p>' : '') +
     '<div class="thumbs">' + F.photos.map(thumbHTML).join('') + '</div>' +
     '<div class="actions">' + (add ? '<button class="btn primary" data-a="addAnalyze" ' + (n && S.addTest ? '' : 'disabled') + '>Yeni fotoğrafları analiz et</button><p class="hint">Sadece yeni eklenen sayfalar okunur.</p>'
@@ -187,16 +189,16 @@ SC.fix = cur => {
   if (p.kind === 'page') {
     const body = '<div class="issue"><b>Sayfa ' + (p.page + 1) + ' okunamadı</b><p>' + esc(p.problem) + '</p></div>' +
       '<div class="page">' + photoImg(e.photos[p.page], null, 'fullimg') + '</div>' +
-      '<div class="actions"><button class="btn primary" data-a="fixPick">' + IC.img + ' Fotoğrafı değiştir</button>' +
+      '<div class="actions"><button class="btn primary" data-a="fixCam">' + IC.cam + ' Kamerayla yeniden çek</button><button class="btn" data-a="fixPick">' + IC.img + ' Galeriden değiştir</button>' +
       '<button class="btn ghost" data-a="fixSkipPage">Bu sayfayı atla, soruları sonra elle girerim</button></div>';
     return { title: 'Düzeltme gerekiyor', body, nonav: true };
   }
   fxInit(e);
   const iss = p.issues[p.issueIdx], q = p.questions[iss.qi], s = S.fx;
-  const letters = (v, act) => '<div class="letters">' + L.map(l => '<button class="lt' + (v === l ? ' on' : '') + '" data-a="' + act + '" data-v="' + l + '">' + l + '</button>').join('') + '</div>';
+  const letters = (v, act) => '<div class="letters">' + L.map(l => '<button class="lt' + (v === l ? ' on' : '') + '" data-a="' + act + '" data-v="' + l + '">' + l + '</button>').join('') + '<button class="lt wide' + (v === '?' ? ' on' : '') + '" data-a="' + act + '" data-v="?">Bilmiyorum</button></div>';
   let ok = false;
   if (s.st === 'D') ok = !!s.user;
-  else if (s.st === 'Y') ok = !!(s.user && s.correct && s.user !== s.correct);
+  else if (s.st === 'Y') ok = !!(s.user && s.correct && (s.user === '?' || s.correct === '?' || s.user !== s.correct));
   else if (s.st === 'B') ok = !!s.correct;
   const hasBox = !!q.box && !S.fxFull;
   const body = '<div class="issue"><b>' + (p.issueIdx + 1) + ' / ' + p.issues.length + ' · ' + qLabel(q) + '</b><p>' + esc(iss.reason) + '</p></div>' +
@@ -205,7 +207,7 @@ SC.fix = cur => {
     '<div class="fld"><span class="lbl">Durum</span><div class="seg3">' + ['D', 'Y', 'B'].map(x => '<button class="sbtn ' + x + (s.st === x ? ' on' : '') + '" data-a="fxSt" data-v="' + x + '">' + SN[x] + '</button>').join('') + '</div></div>' +
     (s.st && s.st !== 'B' ? '<div class="fld"><span class="lbl">Senin şıkkın</span>' + letters(s.user, 'fxUser') + '</div>' : '') +
     (s.st && s.st !== 'D' ? '<div class="fld"><span class="lbl">Doğru şık (diğer yuvarlak)</span>' + letters(s.correct, 'fxCorr') + '</div>' : (s.st === 'D' ? '<p class="hint">Doğru soruda senin şıkkın doğru şık sayılır.</p>' : '')) +
-    (s.st === 'Y' && s.user && s.user === s.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
+    (s.st === 'Y' && s.user && s.user !== '?' && s.user === s.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
     '<div class="actions"><button class="btn primary" data-a="fxSave" ' + (ok ? '' : 'disabled') + '>Kaydet ve devam et</button>' +
     '<button class="btn ghost" data-a="fxLater">Okunmadı say, sonra elle girerim</button></div>';
   return { title: 'Düzeltme gerekiyor', body, nonav: true };
@@ -412,7 +414,7 @@ SC.help = () => {
     '<div class="card lg"><h4><span class="sw" style="background:#e9539a"></span>Doğru soru</h4><ul><li>Soru numarasının yanına <b>tik (V)</b> at.</li><li>Seçtiğin şıkkı kurşun kalemle <b>yuvarlak içine</b> al, elediklerinin üstünü çiz.</li></ul>' + qImg({ no: 7, st: 'D', user: 'C', correct: 'C' }) + '</div>' +
     '<div class="card lg"><h4><span class="sw" style="background:#9aa3b2"></span>Yanlış soru</h4><ul><li>Tik atma, çarpı da gerekmez.</li><li>Seçtiğin şıkkı kurşun kalemle yuvarlak içine al.</li><li>Doğru şıkkı <b>başka bir kalemle</b> (ör. kırmızı) yuvarlak içine al.</li><li>Tik yoksa ve iki farklı şık yuvarlaksa uygulama soruyu yanlış sayar.</li></ul>' + qImg({ no: 8, st: 'Y', user: 'B', correct: 'E' }) + '</div>' +
     '<div class="card lg"><h4><span class="sw" style="background:#2d63d8"></span>Boş soru</h4><ul><li>Soru numarasını <b>yuvarlak içine</b> al (ya da yanına BOŞ yaz).</li><li>Şık yuvarlama.</li><li>Doğru şıkkı başka bir kalemle yuvarlak içine al.</li></ul>' + qImg({ no: 9, st: 'B', user: null, correct: 'D' }) + '</div>' +
-    '<div class="card"><p class="hint">İşaret yoksa, iki işaret çakışıyorsa ya da bir şey okunamazsa uygulama analizi durdurur ve sana sorar.</p></div></div>';
+    '<div class="card"><p class="hint">İşaret yoksa, iki işaret çakışıyorsa ya da bir şey okunamazsa uygulama analizi durdurur ve sana sorar. Hatırlamıyorsan ya da bilmiyorsan şık seçerken <b>Bilmiyorum</b> diyebilirsin, soru yine de sayılır.</p></div></div>';
   return { title: 'Yardım: işaretler', body, nonav: true };
 };
 
@@ -439,13 +441,13 @@ function sheetHTML() {
       '<button class="li" data-a="menuDel"><span class="lt2"><b style="color:var(--red)">Denemeyi sil</b></span></button></div>';
   } else if (sh.kind === 'qedit') {
     const e = exById(sh.id), q = findQ(e, sh.t, sh.no);
-    const letters = (v, act) => '<div class="letters">' + L.map(l => '<button class="lt' + (v === l ? ' on' : '') + '" data-a="' + act + '" data-v="' + l + '">' + l + '</button>').join('') + '</div>';
+    const letters = (v, act) => '<div class="letters">' + L.map(l => '<button class="lt' + (v === l ? ' on' : '') + '" data-a="' + act + '" data-v="' + l + '">' + l + '</button>').join('') + '<button class="lt wide' + (v === '?' ? ' on' : '') + '" data-a="' + act + '" data-v="?">Bilmiyorum</button></div>';
     const st = q.st === 'U' ? null : q.st;
     inner = '<div class="sh-h"><b>' + qLabel(q) + '</b><button class="ib" data-a="closeSheet" aria-label="Kapat">' + IC.close + '</button></div>' +
       '<div class="fld"><span class="lbl">Durum</span><div class="seg3">' + ['D', 'Y', 'B'].map(x => '<button class="sbtn ' + x + (st === x ? ' on' : '') + '" data-a="qSt" data-v="' + x + '">' + SN[x] + '</button>').join('') + '</div></div>' +
       (st && st !== 'B' ? '<div class="fld"><span class="lbl">Senin şıkkın</span>' + letters(q.user, 'qUser') + '</div>' : '') +
       (st === 'D' ? '<p class="hint">Doğru soruda senin şıkkın doğru şık sayılır.</p>' : (st ? '<div class="fld"><span class="lbl">Doğru şık</span>' + letters(q.correct, 'qCorr') + '</div>' : '')) +
-      (st === 'Y' && q.user && q.user === q.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
+      (st === 'Y' && q.user && q.user !== '?' && q.user === q.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
       (st === 'Y' || st === 'B' ? '<div class="fld"><span class="lbl">Konular</span><div class="tags">' + q.topics.map(t => '<span class="tag">' + esc(leaf(t)) + '<button data-a="qTopDel" data-v="' + esc(t) + '" aria-label="Kaldır">×</button></span>').join('') + '</div>' +
         (q.topics.length ? '' : '<div class="warn">Bu soru için konu listesinden konu seç.</div>') + '<button class="btn sm" data-a="openPicker">+ Konu seç</button></div>' : '') +
       '<p class="hint">Değişiklikler anında kaydedilir.</p>';
@@ -648,6 +650,8 @@ A.fxLater = async () => {
   await fixNext(e);
 };
 A.fixPick = () => { S.replace = { kind: 'fix' }; $('fileOne').click(); };
+A.fixCam = () => { S.replace = { kind: 'fix' }; $('fileCam').click(); };
+A.cam = () => { S.replace = { kind: 'append' }; $('fileCam').click(); };
 A.fixSkipPage = async () => {
   const e = exById(top().id);
   an.skipPage(e, e.pending ? e.pending.page : 0);
@@ -699,7 +703,7 @@ function curQ() {
 }
 async function qSaved(e) { await an.persist(e); render(); toast('Kaydedildi'); }
 A.qEdit = d => { S.sheet = { kind: 'qedit', id: d.id, t: d.t, no: +d.no }; renderOverlays(); };
-A.qSt = async d => { const { e, q } = curQ(); q.st = d.v; if (d.v === 'D') { q.correct = q.user; q.topics = []; } if (d.v === 'B') q.user = null; if (d.v === 'Y' && q.correct === q.user) q.correct = null; await qSaved(e); };
+A.qSt = async d => { const { e, q } = curQ(); q.st = d.v; if (d.v === 'D') { q.correct = q.user; q.topics = []; } if (d.v === 'B') q.user = null; if (d.v === 'Y' && q.correct === q.user && q.user !== '?') q.correct = null; await qSaved(e); };
 A.qUser = async d => { const { e, q } = curQ(); q.user = d.v; if (q.st === 'D') q.correct = d.v; await qSaved(e); };
 A.qCorr = async d => { const { e, q } = curQ(); q.correct = d.v; await qSaved(e); };
 A.qTopDel = async d => { const { e, q } = curQ(); q.topics = q.topics.filter(t => t !== d.v); await qSaved(e); };
@@ -769,6 +773,16 @@ async function storeFiles(list, examId) {
   return ids;
 }
 
+async function replaceFixPhoto(f) {
+  const e = exById(top().id);
+  await an.replacePhoto(e, e.pending.page, f);
+  await an.persist(e);
+  S.stack.pop();
+  const c = top();
+  if (!(c.s === 'progress' && c.id === e.id)) S.stack.push({ s: 'progress', id: e.id });
+  render(); an.runAnalysis(e);
+}
+
 function bind() {
   document.addEventListener('click', ev => {
     const t = ev.target.closest('[data-a]');
@@ -801,15 +815,19 @@ function bind() {
       F.photos[rep.i] = nid;
       try { await store.delPhoto(old); } catch (e) { /* önemsiz */ }
       render();
-    } else if (rep.kind === 'fix') {
-      const e = exById(top().id);
-      await an.replacePhoto(e, e.pending.page, f);
-      await an.persist(e);
-      S.stack.pop();
-      const c = top();
-      if (!(c.s === 'progress' && c.id === e.id)) S.stack.push({ s: 'progress', id: e.id });
-      render(); an.runAnalysis(e);
-    }
+    } else if (rep.kind === 'fix') await replaceFixPhoto(f);
+  });
+  $('fileCam').addEventListener('change', async function () {
+    const inp = this, f = inp.files && inp.files[0], rep = S.replace;
+    inp.value = ''; S.replace = null;
+    if (!f || !rep) return;
+    if (rep.kind === 'fix') { await replaceFixPhoto(f); return; }
+    const add = top().mode === 'add';
+    const F = add ? S.addForm : S.form;
+    if (!F) return;
+    const [nid] = await storeFiles([f], F.id);
+    F.photos.push(nid);
+    render();
   });
 }
 

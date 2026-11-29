@@ -36,6 +36,13 @@
         </provider>
     </application>
 
+    <!-- Fotoğraf çekmek için telefonun kamera uygulamasını açabilmek -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

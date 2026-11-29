@@ -276,3 +276,6 @@ body{font-size:14px;overscroll-behavior:none}
 .lt2 small{display:block}
 
 .content>*{flex-shrink:0}
+
+.letters{flex-wrap:wrap}
+.lt.wide{width:auto;padding:0 14px;font-size:13px}
