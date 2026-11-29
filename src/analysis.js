@@ -69,19 +69,22 @@ export function contextFor(exam, i, topics) {
 function applyMark(q, rq) {
   const u = rq.user_choice || '', c = rq.correct_choice || '';
   switch (rq.mark) {
-    case 'pembe_tik':
-      if (!u) return 'Doğru soru ama işaretlediğin şık okunamadı.';
+    case 'tik':
+      if (!u) return 'Tik var ama işaretlediğin şık okunamadı.';
+      if (c && c !== u) return 'Tik var ama farklı bir şık da yuvarlak içinde görünüyor.';
       q.st = 'D'; q.user = u; q.correct = u; return null;
-    case 'turuncu_carpi':
-      if (!u || !c) return 'Yanlış soru ama ' + (!u ? 'senin şıkkın' : 'doğru şık') + ' okunamadı.';
-      if (u === c) return 'Senin şıkkın ile doğru şık aynı görünüyor.';
-      q.st = 'Y'; q.user = u; q.correct = c; return null;
-    case 'mavi_daire_numara':
-      if (u) return 'Boş soruda şık işareti görünüyor.';
-      if (!c) return 'Boş soru ama doğru şık (kırmızı daire) okunamadı.';
+    case 'numara_daire':
+      if (u) return 'Soru numarası yuvarlak ama bir şık da işaretli görünüyor.';
+      if (!c) return 'Boş soru ama doğru şık yuvarlak içinde görünmüyor.';
       q.st = 'B'; q.correct = c; return null;
+    case 'carpi':
     case 'yok':
-      return 'Bu soruda tik, çarpı ya da mavi yuvarlak bulunamadı.';
+      // Tik yok: senin şıkkından farklı bir şık yuvarlaksa yanlıştır.
+      if (u && c && u !== c) { q.st = 'Y'; q.user = u; q.correct = c; return null; }
+      if (u && c && u === c) return 'Senin şıkkın ile doğru şık aynı görünüyor.';
+      if (u && !c) return 'Tik yok ve doğru şık yuvarlak içinde görünmüyor.';
+      if (!u && c) return 'Senin şıkkın görünmüyor. Boş mu bıraktın?';
+      return 'Bu soruda tik, numara yuvarlağı ya da yuvarlak şık bulunamadı.';
     default:
       return rq.note ? 'Emin olunamadı: ' + rq.note : 'İşaret okunamadı.';
   }

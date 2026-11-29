@@ -49,7 +49,7 @@ const CROSS = '<svg class="mk" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19
 
 // Yardım ekranındaki örnek soru çizimi
 function qImg(q) {
-  const mark = q.st === 'D' ? TICK : (q.st === 'Y' ? CROSS : '');
+  const mark = q.st === 'D' ? TICK : '';
   const w = (l, i) => 35 + ((l.charCodeAt(0) * 13 + q.no * 7 + i * 11) % 45);
   const opts = L.map((l, i) => {
     let c = 'opt';
@@ -203,8 +203,8 @@ SC.fix = cur => {
     '<div class="cropcap">' + (hasBox ? 'Fotoğraftan kırpılan soru' : 'Sayfa ' + (p.page + 1)) + (q.box ? ' <button class="threp" data-a="fxFull" style="margin-left:8px">' + (S.fxFull ? 'Soruya yaklaş' : 'Tam sayfa') + '</button>' : '') + '</div>' +
     '<div class="page">' + photoImg(e.photos[p.page], hasBox ? q.box : null, 'fullimg') + '</div>' +
     '<div class="fld"><span class="lbl">Durum</span><div class="seg3">' + ['D', 'Y', 'B'].map(x => '<button class="sbtn ' + x + (s.st === x ? ' on' : '') + '" data-a="fxSt" data-v="' + x + '">' + SN[x] + '</button>').join('') + '</div></div>' +
-    (s.st && s.st !== 'B' ? '<div class="fld"><span class="lbl">Senin şıkkın (kurşun kalem)</span>' + letters(s.user, 'fxUser') + '</div>' : '') +
-    (s.st && s.st !== 'D' ? '<div class="fld"><span class="lbl">Doğru şık (kırmızı daire)</span>' + letters(s.correct, 'fxCorr') + '</div>' : (s.st === 'D' ? '<p class="hint">Doğru soruda senin şıkkın doğru şık sayılır.</p>' : '')) +
+    (s.st && s.st !== 'B' ? '<div class="fld"><span class="lbl">Senin şıkkın</span>' + letters(s.user, 'fxUser') + '</div>' : '') +
+    (s.st && s.st !== 'D' ? '<div class="fld"><span class="lbl">Doğru şık (diğer yuvarlak)</span>' + letters(s.correct, 'fxCorr') + '</div>' : (s.st === 'D' ? '<p class="hint">Doğru soruda senin şıkkın doğru şık sayılır.</p>' : '')) +
     (s.st === 'Y' && s.user && s.user === s.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
     '<div class="actions"><button class="btn primary" data-a="fxSave" ' + (ok ? '' : 'disabled') + '>Kaydet ve devam et</button>' +
     '<button class="btn ghost" data-a="fxLater">Okunmadı say, sonra elle girerim</button></div>';
@@ -408,10 +408,10 @@ SC.topiclist = () => {
 };
 
 SC.help = () => {
-  const body = '<p class="lead">Denemeyi kontrol ederken bu işaretleri kullan. Uygulama fotoğrafta bunları arar.</p><div class="legend">' +
-    '<div class="card lg"><h4><span class="sw" style="background:#e9539a"></span>Doğru soru</h4><ul><li>Soru numarasının yanına <b>pembe tik</b>.</li><li>Senin şıkkın kurşun kalemle işaretli. Ayrıca doğru şık işaretlemen gerekmez.</li></ul>' + qImg({ no: 7, st: 'D', user: 'C', correct: 'C' }) + '</div>' +
-    '<div class="card lg"><h4><span class="sw" style="background:#ef8a2b"></span>Yanlış soru</h4><ul><li>Soru numarasının yanına <b>turuncu çarpı</b>.</li><li>Senin şıkkın kurşun kalemle işaretli.</li><li>Doğru şık <b>kırmızı</b> daire içinde.</li></ul>' + qImg({ no: 8, st: 'Y', user: 'B', correct: 'E' }) + '</div>' +
-    '<div class="card lg"><h4><span class="sw" style="background:#2d63d8"></span>Boş soru</h4><ul><li>Soru numarası <b>mavi tükenmez</b> kalemle yuvarlak içinde.</li><li>Doğru şık <b>kırmızı</b> daire içinde.</li></ul>' + qImg({ no: 9, st: 'B', user: null, correct: 'D' }) + '</div>' +
+  const body = '<p class="lead">Denemeyi kontrol ederken bu işaretleri kullan. Uygulama renge değil şekle bakar.</p><div class="legend">' +
+    '<div class="card lg"><h4><span class="sw" style="background:#e9539a"></span>Doğru soru</h4><ul><li>Soru numarasının yanına <b>tik (V)</b> at.</li><li>Seçtiğin şıkkı kurşun kalemle <b>yuvarlak içine</b> al, elediklerinin üstünü çiz.</li></ul>' + qImg({ no: 7, st: 'D', user: 'C', correct: 'C' }) + '</div>' +
+    '<div class="card lg"><h4><span class="sw" style="background:#9aa3b2"></span>Yanlış soru</h4><ul><li>Tik atma, çarpı da gerekmez.</li><li>Seçtiğin şıkkı kurşun kalemle yuvarlak içine al.</li><li>Doğru şıkkı <b>başka bir kalemle</b> (ör. kırmızı) yuvarlak içine al.</li><li>Tik yoksa ve iki farklı şık yuvarlaksa uygulama soruyu yanlış sayar.</li></ul>' + qImg({ no: 8, st: 'Y', user: 'B', correct: 'E' }) + '</div>' +
+    '<div class="card lg"><h4><span class="sw" style="background:#2d63d8"></span>Boş soru</h4><ul><li>Soru numarasını <b>yuvarlak içine</b> al (ya da yanına BOŞ yaz).</li><li>Şık yuvarlama.</li><li>Doğru şıkkı başka bir kalemle yuvarlak içine al.</li></ul>' + qImg({ no: 9, st: 'B', user: null, correct: 'D' }) + '</div>' +
     '<div class="card"><p class="hint">İşaret yoksa, iki işaret çakışıyorsa ya da bir şey okunamazsa uygulama analizi durdurur ve sana sorar.</p></div></div>';
   return { title: 'Yardım: işaretler', body, nonav: true };
 };

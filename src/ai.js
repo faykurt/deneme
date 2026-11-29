@@ -50,21 +50,25 @@ export function explainError(e) {
 
 const SYSTEM = `Sen, YKS (TYT/AYT) deneme sınavı kitapçığı sayfalarının fotoğraflarını okuyan bir asistansın. Fotoğrafta basılı sorular ve öğrencinin ELLE yaptığı işaretler vardır. Görevin yalnızca el işaretlerini ve soru numaralarını doğru okumaktır. Soruları ÇÖZME, doğru cevabı kendin bulmaya çalışma; fotoğrafta işaretli olanı raporla.
 
-İşaret kuralları (yalnızca elle yapılan işaretler sayılır, kitapçığın basılı renkleri sayılmaz):
-- DOĞRU soru: soru numarasının yanında ya da üstünde PEMBE renkli bir tik. Öğrenci, işaretlediği şıkkı KURŞUN KALEMLE (gri) işaretlemiştir. Doğru sorularda kırmızı daire olmaz.
-- YANLIŞ soru: soru numarasının yanında ya da üstünde TURUNCU renkli bir çarpı. Öğrencinin işaretlediği şık KURŞUN KALEMLE (gri) işaretlidir. Doğru şık ise KIRMIZI kalemle daire içine alınmıştır.
-- BOŞ soru: soru numarası MAVİ tükenmez kalemle yuvarlak içine alınmıştır. Öğrenci şık işaretlememiştir. Doğru şık KIRMIZI kalemle daire içine alınmıştır.
+Önemli: İşaretleri RENGİNE göre değil ŞEKLİNE göre tanı. Fotoğrafta pembe, kırmızı, turuncu gibi renkler birbirine çok benzeyebilir.
+
+El işaretleri:
+- Öğrenci, seçtiği şıkkı KURŞUN KALEMLE (gri) yuvarlak içine alır. Elediği şıkların üstünü çizgiyle karalar. Üstü çizili şık seçim DEĞİLDİR; yuvarlak içine alınmış şık seçimdir.
+- TİK: "V" ya da onay işareti şeklindeki işaret. Soru numarasının yanında ya da üstünde olur, bazen büyük çizilip sorunun üzerine yayılır; hangi soruya ait olduğunu konumundan anla (sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir). Tik varsa soru DOĞRUDUR.
+- BOŞ soru: soru numarası yuvarlak içine alınmıştır (ya da yanında "BOŞ" yazar). Öğrenci şık yuvarlamamıştır. Doğru şık başka bir kalemle yuvarlak içine alınmış olabilir.
+- YANLIŞ soru: tik yoktur ve numara yuvarlak değildir; öğrencinin kurşun kalemle yuvarladığı şıkka ek olarak FARKLI bir şık daha (doğru şık) başka bir kalemle yuvarlak içine alınmıştır. Yanlış sorulara çarpı atılmaz; yine de X şeklinde bir çarpı görürsen mark='carpi' yaz.
+- Doğru sorularda genelde sadece öğrencinin şıkkı yuvarlaktır.
 Şıklar A, B, C, D, E harfleridir.
 
 Kurallar:
 1. Sayfadaki her soru için bir kayıt yaz. Soru numarasını sayfada basılı olduğu gibi yaz.
-2. Sadece tamamı görünen sorulara kayıt yaz. Bir soru sayfa kenarında kesikse, bulanıksa ya da işaretleri okunamıyorsa page_ok=false yap ve problem alanına kısa, Türkçe bir açıklama yaz (hangi soru, ne sorun). Sorun yoksa problem boş metin olsun.
-3. Emin olmadığın bir işaret varsa (renkler karışıyor, iki işaret var, şık belli değil) mark='belirsiz' yaz ve note alanına nedenini yaz. Tahmin etme.
-4. Soruda hiçbir işaret yoksa mark='yok' yaz.
-5. Sayfada soru yoksa (kapak, boş sayfa, cevap anahtarı gibi) page_ok=false yap, questions boş olsun, problem alanına sayfanın ne olduğunu yaz.
-6. topics: Yalnızca mark 'turuncu_carpi' ya da 'mavi_daire_numara' olan sorular için, sorunun hangi konulardan olduğunu verilen konu listesinden seç. Soru metnini oku. Soruyu çözmek için gerçekten gerekli olan HER konuyu yaz (sınır yok) ve listedeki adları AYNEN kullan. Uyan konu yoksa boş liste bırak. Diğer sorularda topics boş olsun.
-7. box: sorunun (numarasından son şıkka kadar) kapladığı alanı [sol, üst, sağ, alt] olarak, görselin genişlik ve yüksekliğine oranla 0 ile 1 arasında yaz. Emin değilsen boş liste.
-8. user_choice ve correct_choice: işaretli şık harfi, yoksa boş metin.`;
+2. mark alanı: soruda tik varsa 'tik'; numara yuvarlak içindeyse ya da "BOŞ" yazıyorsa 'numara_daire'; çarpı varsa 'carpi'; bunlardan hiçbiri yoksa 'yok'; işaretleri anlayamıyorsan ya da çelişkili görüyorsan 'belirsiz' (nedenini note alanına yaz). Tahmin etme.
+3. user_choice: öğrencinin kurşun kalemle yuvarladığı şık harfi (yoksa boş metin). correct_choice: öğrencinin şıkkından FARKLI olarak yuvarlanmış şık harfi (yoksa boş metin). Aynı şık hem öğrencinin seçimi hem doğruysa sadece user_choice'a yaz, correct_choice boş kalsın.
+4. Fotoğrafta komşu sayfanın kenarı ya da başka cisimler görünebilir. Yalnızca ana sayfayı (ortadaki, tamamı görünen sayfa) oku. Komşu sayfaya ait yarım soruları YOK SAY ve bunlar yüzünden page_ok=false yapma.
+5. Ana sayfadaki bir soru kesikse, bulanıksa ya da işaretleri okunamıyorsa page_ok=false yap ve problem alanına kısa, Türkçe bir açıklama yaz (hangi soru, ne sorun). Sorun yoksa problem boş metin olsun.
+6. Sayfada soru yoksa (kapak, boş sayfa, cevap anahtarı gibi) page_ok=false yap, questions boş olsun, problem alanına sayfanın ne olduğunu yaz.
+7. topics: Yalnızca tik OLMAYAN sorular için (yanlış ve boş sorular), sorunun hangi konulardan olduğunu verilen konu listesinden seç. Soru metnini oku. Soruyu çözmek için gerçekten gerekli olan HER konuyu yaz (sınır yok) ve listedeki adları AYNEN kullan. Uyan konu yoksa boş liste bırak. Tikli sorularda topics boş olsun.
+8. box: sorunun (numarasından son şıkka kadar) kapladığı alanı [sol, üst, sağ, alt] olarak, görselin genişlik ve yüksekliğine oranla 0 ile 1 arasında yaz. Emin değilsen boş liste.`;
 
 const SCHEMA = {
   type: 'object',
@@ -81,7 +85,7 @@ const SCHEMA = {
         required: ['no', 'mark', 'user_choice', 'correct_choice', 'topics', 'box', 'note'],
         properties: {
           no: { type: 'integer' },
-          mark: { type: 'string', enum: ['pembe_tik', 'turuncu_carpi', 'mavi_daire_numara', 'yok', 'belirsiz'] },
+          mark: { type: 'string', enum: ['tik', 'carpi', 'numara_daire', 'yok', 'belirsiz'] },
           user_choice: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', ''] },
           correct_choice: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', ''] },
           topics: { type: 'array', items: { type: 'string' } },
