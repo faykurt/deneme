@@ -124,7 +124,7 @@ SC['new'] = () => {
     '<div class="fld"><span class="lbl">Kitapçıktaki test sırası</span><p class="hint">Testleri bu denemenin kitapçığındaki sıraya göre diz.</p><ol class="order">' + order + '</ol></div>' +
     '<div class="fld"><span class="lbl">Soru dağılımı (sabit)</span><div class="card dist">' + dist + '</div></div>' +
     '<div class="actions"><button class="btn primary" data-a="toPhotos">Fotoğraflara geç</button><p class="hint">Analizi başlatmadan çıkarsan deneme taslak olarak kaydedilir.</p></div>';
-  return { title: F.draft ? 'Taslak deneme' : 'Yeni deneme', body, nonav: true };
+  return { title: F.draft ? 'Taslak deneme' : 'Yeni deneme', body, nonav: true, menu: true };
 };
 
 function thumbHTML(pid, i) {
@@ -147,7 +147,7 @@ SC.photos = cur => {
     '<div class="thumbs">' + F.photos.map(thumbHTML).join('') + '</div>' +
     '<div class="actions">' + (add ? '<button class="btn primary" data-a="addAnalyze" ' + (n && S.addTest ? '' : 'disabled') + '>Yeni fotoğrafları analiz et</button><p class="hint">Sadece yeni eklenen sayfalar okunur.</p>'
       : '<button class="btn primary" data-a="startAn" ' + (n ? '' : 'disabled') + '>Analizi başlat</button>') + '</div>';
-  return { title: add ? 'Fotoğraf ekle' : 'Fotoğraflar', body, nonav: true };
+  return { title: add ? 'Fotoğraf ekle' : 'Fotoğraflar', body, nonav: true, menu: !add };
 };
 
 /* ---------- Analiz ilerleme ---------- */
@@ -439,6 +439,9 @@ function sheetHTML() {
       '<button class="li" data-a="menuEdit"><span class="lt2"><b>Adı ve tarihi düzenle</b></span></button>' +
       '<button class="li" data-a="menuAdd"><span class="lt2"><b>Fotoğraf ekle</b><small>Eksik kalan sayfaları ekle</small></span></button>' +
       '<button class="li" data-a="menuDel"><span class="lt2"><b style="color:var(--red)">Denemeyi sil</b></span></button></div>';
+  } else if (sh.kind === 'draftmenu') {
+    inner = '<div class="sh-h"><b>Taslak</b><button class="ib" data-a="closeSheet" aria-label="Kapat">' + IC.close + '</button></div><div class="list">' +
+      '<button class="li" data-a="draftDel"><span class="lt2"><b style="color:var(--red)">Taslağı sil</b><small>Taslak ve eklenen fotoğraflar silinir</small></span></button></div>';
   } else if (sh.kind === 'qedit') {
     const e = exById(sh.id), q = findQ(e, sh.t, sh.no), dr = sh.draft;
     const letters = (v, act) => '<div class="letters">' + L.map(l => '<button class="lt' + (v === l ? ' on' : '') + '" data-a="' + act + '" data-v="' + l + '">' + l + '</button>').join('') + '<button class="lt wide' + (v === '?' ? ' on' : '') + '" data-a="' + act + '" data-v="?">Bilmiyorum</button></div>';
@@ -671,7 +674,26 @@ A.fixSkipPage = async () => {
 A.openRes = d => go('result', { id: d.id });
 A.openQ = d => go('question', { id: d.id, t: d.t, no: +d.no });
 A.toReview = d => go('review', { id: d.id });
-A.menu = () => { S.sheet = { kind: 'menu', id: top().id }; renderOverlays(); };
+A.menu = () => {
+  const cur = top();
+  if (cur.s === 'new' || cur.s === 'photos') { S.sheet = { kind: 'draftmenu', id: S.form.id }; renderOverlays(); return; }
+  S.sheet = { kind: 'menu', id: cur.id }; renderOverlays();
+};
+A.draftDel = () => {
+  const F = S.form;
+  S.sheet = null;
+  S.dialog = { title: 'Taslak silinsin mi?', text: '“' + esc(F.name || 'Adsız deneme') + '” taslağı ve eklediğin fotoğraflar silinir. Galerindeki orijinal fotoğraflar kalır. Bu geri alınamaz.', ok: 'Sil', danger: true,
+    onOk: async () => {
+      const id = F.id, e = exById(id);
+      const all = new Set((e ? e.photos : []).concat(F.photos));
+      S.form = null;
+      for (const pid of all) { try { await store.delPhoto(pid); } catch (x) { /* önemsiz */ } }
+      try { await store.delExamRec(id); } catch (x) { /* önemsiz */ }
+      S.exams = S.exams.filter(x => x.id !== id);
+      S.stack = [{ s: 'list' }]; render(); toast('Taslak silindi.');
+    } };
+  render();
+};
 A.closeSheet = () => {
   const sh = S.sheet;
   if (sh && sh.kind === 'picker') { sh.kind = 'qedit'; render(); return; }
