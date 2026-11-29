@@ -440,27 +440,32 @@ function sheetHTML() {
       '<button class="li" data-a="menuAdd"><span class="lt2"><b>Fotoğraf ekle</b><small>Eksik kalan sayfaları ekle</small></span></button>' +
       '<button class="li" data-a="menuDel"><span class="lt2"><b style="color:var(--red)">Denemeyi sil</b></span></button></div>';
   } else if (sh.kind === 'qedit') {
-    const e = exById(sh.id), q = findQ(e, sh.t, sh.no);
+    const e = exById(sh.id), q = findQ(e, sh.t, sh.no), dr = sh.draft;
     const letters = (v, act) => '<div class="letters">' + L.map(l => '<button class="lt' + (v === l ? ' on' : '') + '" data-a="' + act + '" data-v="' + l + '">' + l + '</button>').join('') + '<button class="lt wide' + (v === '?' ? ' on' : '') + '" data-a="' + act + '" data-v="?">Bilmiyorum</button></div>';
-    const st = q.st === 'U' ? null : q.st;
+    const st = dr.st;
+    let ok = false;
+    if (st === 'D') ok = !!dr.user;
+    else if (st === 'Y') ok = !!(dr.user && dr.correct && (dr.user === '?' || dr.correct === '?' || dr.user !== dr.correct));
+    else if (st === 'B') ok = !!dr.correct;
     inner = '<div class="sh-h"><b>' + qLabel(q) + '</b><button class="ib" data-a="closeSheet" aria-label="Kapat">' + IC.close + '</button></div>' +
       '<div class="fld"><span class="lbl">Durum</span><div class="seg3">' + ['D', 'Y', 'B'].map(x => '<button class="sbtn ' + x + (st === x ? ' on' : '') + '" data-a="qSt" data-v="' + x + '">' + SN[x] + '</button>').join('') + '</div></div>' +
-      (st && st !== 'B' ? '<div class="fld"><span class="lbl">Senin şıkkın</span>' + letters(q.user, 'qUser') + '</div>' : '') +
-      (st === 'D' ? '<p class="hint">Doğru soruda senin şıkkın doğru şık sayılır.</p>' : (st ? '<div class="fld"><span class="lbl">Doğru şık</span>' + letters(q.correct, 'qCorr') + '</div>' : '')) +
-      (st === 'Y' && q.user && q.user !== '?' && q.user === q.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
-      (st === 'Y' || st === 'B' ? '<div class="fld"><span class="lbl">Konular</span><div class="tags">' + q.topics.map(t => '<span class="tag">' + esc(leaf(t)) + '<button data-a="qTopDel" data-v="' + esc(t) + '" aria-label="Kaldır">×</button></span>').join('') + '</div>' +
-        (q.topics.length ? '' : '<div class="warn">Bu soru için konu listesinden konu seç.</div>') + '<button class="btn sm" data-a="openPicker">+ Konu seç</button></div>' : '') +
-      '<p class="hint">Değişiklikler anında kaydedilir.</p>';
+      (st && st !== 'B' ? '<div class="fld"><span class="lbl">Senin şıkkın</span>' + letters(dr.user, 'qUser') + '</div>' : '') +
+      (st === 'D' ? '<p class="hint">Doğru soruda senin şıkkın doğru şık sayılır.</p>' : (st ? '<div class="fld"><span class="lbl">Doğru şık</span>' + letters(dr.correct, 'qCorr') + '</div>' : '')) +
+      (st === 'Y' && dr.user && dr.user !== '?' && dr.user === dr.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
+      (st === 'Y' || st === 'B' ? '<div class="fld"><span class="lbl">Konular</span><div class="tags">' + dr.topics.map(t => '<span class="tag">' + esc(leaf(t)) + '<button data-a="qTopDel" data-v="' + esc(t) + '" aria-label="Kaldır">×</button></span>').join('') + '</div>' +
+        (dr.topics.length ? '' : '<div class="warn">Bu soru için konu listesinden konu seç.</div>') + '<button class="btn sm" data-a="openPicker">+ Konu seç</button></div>' : '') +
+      '<div class="actions"><button class="btn primary" data-a="qSave" ' + (ok ? '' : 'disabled') + '>Kaydet</button><button class="btn ghost" data-a="closeSheet">Vazgeç</button></div>' +
+      '<p class="hint">Değişiklikler sadece Kaydet\'e basınca kaydedilir.</p>';
   } else if (sh.kind === 'picker') {
-    const e = exById(sh.id), q = findQ(e, sh.t, sh.no);
+    const e = exById(sh.id), q = findQ(e, sh.t, sh.no), dr = sh.draft;
     const pool = S.settings.topics[e.type][q.d] || [];
-    const extra = q.topics.filter(t => pool.indexOf(t) < 0);
+    const extra = dr.topics.filter(t => pool.indexOf(t) < 0);
     let last = null, rows = '';
     const row = t => {
       const g = t.indexOf(' › ') > 0 ? t.split(' › ')[0] : '';
       let h = '';
       if (g !== last) { if (g) h = '<div class="gh" style="padding:10px 14px 0">' + esc(g) + '</div>'; last = g; }
-      return h + '<label class="li" data-name="' + esc(leaf(t).toLocaleLowerCase('tr')) + '"><input type="checkbox" data-ch="pickToggle" data-v="' + esc(t) + '" ' + (q.topics.indexOf(t) >= 0 ? 'checked' : '') + '><span class="lt2">' + esc(leaf(t)) + '</span></label>';
+      return h + '<label class="li" data-name="' + esc(leaf(t).toLocaleLowerCase('tr')) + '"><input type="checkbox" data-ch="pickToggle" data-v="' + esc(t) + '" ' + (dr.topics.indexOf(t) >= 0 ? 'checked' : '') + '><span class="lt2">' + esc(leaf(t)) + '</span></label>';
     };
     if (extra.length) rows += '<div class="gh" style="padding:10px 14px 0">Listeden silinmiş konular</div>' + extra.map(t => '<label class="li"><input type="checkbox" data-ch="pickToggle" data-v="' + esc(t) + '" checked><span class="lt2">' + esc(leaf(t)) + '</span></label>').join('');
     rows += pool.map(row).join('');
@@ -667,7 +672,15 @@ A.openRes = d => go('result', { id: d.id });
 A.openQ = d => go('question', { id: d.id, t: d.t, no: +d.no });
 A.toReview = d => go('review', { id: d.id });
 A.menu = () => { S.sheet = { kind: 'menu', id: top().id }; renderOverlays(); };
-A.closeSheet = () => { S.sheet = null; render(); };
+A.closeSheet = () => {
+  const sh = S.sheet;
+  if (sh && sh.kind === 'picker') { sh.kind = 'qedit'; render(); return; }
+  if (sh && sh.kind === 'qedit' && qDirty(sh)) {
+    S.dialog = { title: 'Kaydedilmedi', text: 'Değişiklikler kaydedilmedi. Çıkarsan kaybolur.', ok: 'Çık', cancelText: 'Düzenlemeye dön', danger: true, onOk: () => { S.sheet = null; render(); } };
+    renderOverlays(); return;
+  }
+  S.sheet = null; render();
+};
 A.menuEdit = () => { const id = S.sheet.id; S.sheet = null; go('editExam', { id }); };
 A.menuAdd = () => { const id = S.sheet.id; S.sheet = null; S.addForm = { id, photos: [] }; S.addTest = null; go('photos', { mode: 'add', id }); };
 A.menuDel = () => {
@@ -701,12 +714,37 @@ function curQ() {
   an.ensureStored(e, q);
   return { e, q };
 }
-async function qSaved(e) { await an.persist(e); render(); toast('Kaydedildi'); }
-A.qEdit = d => { S.sheet = { kind: 'qedit', id: d.id, t: d.t, no: +d.no }; renderOverlays(); };
-A.qSt = async d => { const { e, q } = curQ(); q.st = d.v; if (d.v === 'D') { q.correct = q.user; q.topics = []; } if (d.v === 'B') q.user = null; if (d.v === 'Y' && q.correct === q.user && q.user !== '?') q.correct = null; await qSaved(e); };
-A.qUser = async d => { const { e, q } = curQ(); q.user = d.v; if (q.st === 'D') q.correct = d.v; await qSaved(e); };
-A.qCorr = async d => { const { e, q } = curQ(); q.correct = d.v; await qSaved(e); };
-A.qTopDel = async d => { const { e, q } = curQ(); q.topics = q.topics.filter(t => t !== d.v); await qSaved(e); };
+function qDirty(sh) {
+  const e = exById(sh.id), q = findQ(e, sh.t, sh.no), dr = sh.draft;
+  return (q.st === 'U' ? null : q.st) !== dr.st || (q.user || null) !== (dr.user || null) || (q.correct || null) !== (dr.correct || null) ||
+    JSON.stringify(q.topics) !== JSON.stringify(dr.topics);
+}
+A.qEdit = d => {
+  const e = exById(d.id), q = findQ(e, d.t, +d.no);
+  S.sheet = { kind: 'qedit', id: d.id, t: d.t, no: +d.no, draft: { st: q.st === 'U' ? null : q.st, user: q.user, correct: q.correct, topics: q.topics.slice() } };
+  renderOverlays();
+};
+A.qSt = d => {
+  const dr = S.sheet.draft;
+  dr.st = d.v;
+  if (d.v === 'D') { dr.correct = dr.user; dr.topics = []; }
+  if (d.v === 'B') dr.user = null;
+  if (d.v === 'Y' && dr.correct === dr.user && dr.user !== '?') dr.correct = null;
+  renderOverlays();
+};
+A.qUser = d => { const dr = S.sheet.draft; dr.user = d.v; if (dr.st === 'D') dr.correct = d.v; renderOverlays(); };
+A.qCorr = d => { S.sheet.draft.correct = d.v; renderOverlays(); };
+A.qTopDel = d => { const dr = S.sheet.draft; dr.topics = dr.topics.filter(t => t !== d.v); renderOverlays(); };
+A.qSave = async () => {
+  const dr = S.sheet.draft;
+  const { e, q } = curQ();
+  q.st = dr.st;
+  q.user = dr.st === 'B' ? null : dr.user;
+  q.correct = dr.st === 'D' ? dr.user : dr.correct;
+  q.topics = dr.st === 'D' ? [] : dr.topics.slice();
+  await an.persist(e);
+  S.sheet = null; render(); toast('Kaydedildi');
+};
 A.openPicker = () => { S.sheet.kind = 'picker'; renderOverlays(); };
 A.pickDone = () => { S.sheet.kind = 'qedit'; render(); };
 
@@ -756,10 +794,9 @@ const CH = {
   fDate: v => { S.form.date = v; render(); },
   eDate: (v, el) => { const e = exById(el.dataset.id); e.date = v; an.persist(e); render(); toast('Kaydedildi'); },
   tlRename: (v, el) => { const l = S.settings.topics[S.tlType][S.tlDers], t = v.trim(); if (t) { l[+el.dataset.i] = t; store.saveSettings(S.settings); toast('Kaydedildi'); } else render(); },
-  pickToggle: async (v, el) => {
-    const { e, q } = curQ(), t = el.dataset.v;
-    if (el.checked) { if (q.topics.indexOf(t) < 0) q.topics.push(t); } else q.topics = q.topics.filter(x => x !== t);
-    await an.persist(e);
+  pickToggle: (v, el) => {
+    const dr = S.sheet.draft, t = el.dataset.v;
+    if (el.checked) { if (dr.topics.indexOf(t) < 0) dr.topics.push(t); } else dr.topics = dr.topics.filter(x => x !== t);
   }
 };
 
