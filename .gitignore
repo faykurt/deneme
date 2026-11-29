@@ -1,0 +1,6 @@
+node_modules/
+*.p12
+*.jks
+*.keystore
+secrets*.txt
+.DS_Store

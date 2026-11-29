@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Deneme Analizi</string>
+    <string name="title_activity_main">Deneme Analizi</string>
+    <string name="package_name">com.denemeanalizi.app</string>
+    <string name="custom_url_scheme">com.denemeanalizi.app</string>
+</resources>

@@ -1,0 +1,79 @@
+name: APK derle
+
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Web dosyalarını Android projesine kopyala
+        run: npx cap sync android
+
+      - name: İmza anahtarını hazırla
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+            echo "mode=sabit anahtar (güncelleme verileri korur)" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=GEÇİCİ anahtar (sabit anahtar henüz eklenmedi; sonraki sürümün üstüne kurulamaz)" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: APK derle
+        working-directory: android
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: APK dosyasını adlandır
+        run: cp android/app/build/outputs/apk/release/app-release.apk "deneme-analizi-${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deneme-analizi-${{ github.run_number }}
+          path: deneme-analizi-${{ github.run_number }}.apk
+
+      - name: Sürüm sayfası oluştur (telefondan indirmek için)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" "deneme-analizi-${{ github.run_number }}.apk" \
+            --target "${{ github.sha }}" \
+            --title "Derleme ${{ github.run_number }}" \
+            --notes "İmza: ${{ steps.sign.outputs.mode }}" \
+            --prerelease

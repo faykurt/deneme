@@ -1,0 +1,8 @@
+{
+  "appId": "com.denemeanalizi.app",
+  "appName": "Deneme Analizi",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}
