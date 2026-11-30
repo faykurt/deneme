@@ -55,8 +55,9 @@ Renk uyarısı: Pembe, kırmızı ve turuncu fotoğrafta birbirine çok benzeyeb
 Raporlayacağın işaretler:
 1. user_choices: Öğrencinin KURŞUN KALEMLE (gri) yuvarlak içine aldığı şıkların harfleri. Çoğu zaman bir tanedir. Yuvarlak (oval) eğri ya da kaymış çizilmiş olabilir; yuvarlağın İÇİNE ALDIĞI şık seçilmiş şıktır, yanına taşan ya da yakınında kalan başka şık seçilmiş sayılmaz. Hiçbir şık gri yuvarlak içinde değilse boş liste yaz.
 2. red_choices: Gri OLMAYAN bir kalemle (kırmızı, pembe, turuncu, mavi vb.) yuvarlak içine alınmış ya da çizgiyle işaretlenmiş şıkların harfleri (doğru şık işareti). Tikin ucundaki ilmek ya da kıvrım bir şıkkın yanında kalıyorsa onu da buraya yaz ve note alanına "tik ilmeği olabilir" diye belirt. Hiçbiri yoksa boş liste.
-3. tick ve tick_box: Soruya ait tik (V ya da onay işareti) varsa tick=true yaz ve tikin tamamını saran kutuyu tick_box olarak [sol, üst, sağ, alt] biçiminde, görselin genişlik ve yüksekliğine oranla 0 ile 1 arasında yaz. Tik yoksa tick=false, tick_box boş liste. Tik soru numarasının yanında olmak zorunda DEĞİLDİR: sorunun alanında (numarasından son şıkkına kadar) ya da hemen çevresinde, soru metninin ya da şıkların üzerinde herhangi bir yerde, çoğu zaman büyük ve belirgin çizilmiş olabilir. Tik hangi sorunun alanını en çok kaplıyorsa o soruya aittir. Sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir. Bir tikin hangi soruya ait olduğunu anlayamıyorsan unclear=true yaz ve note alanına nedenini yaz. Aynı tiki iki soruya birden yazma. Tik bazen soluk pembe olabilir, dikkatli bak.
-4. unclear: İşaretleri okuyamıyorsan ya da emin değilsen true (nedenini note alanına yaz). Tahmin etme.
+3. ticks: Sayfadaki HER tik (V ya da onay işareti) için, soruların içine değil bu ayrı listeye bir kayıt yaz. Her kayıtta: qno = tikin ait olduğu sorunun numarası; tip = tikin sivri ALT ucunun [x, y] konumu; box = tikin tamamını saran kutu [sol, üst, sağ, alt]. Konumlar görselin genişlik ve yüksekliğine oranla 0 ile 1 arasındadır.
+   KURAL: Tikin SİVRİ ALT UCU hangi sorunun alanının (numarasından son şıkkına kadar) içindeyse tik o soruya aittir. Tikin yukarı uzanan kolu sayfa başlığına, boşluğa, bir önceki sorunun üstüne ya da sayfa ortasındaki çizgiye taşabilir; buna BAKMA, yalnızca alt uca bak. Tik soru numarasının yanında olmak zorunda değildir; soru metninin ya da şıkların üzerinde, sorunun başında ya da içinde herhangi bir yerde, çoğu zaman büyük ve belirgin çizilmiş olabilir. Sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir. Tik bazen soluk pembe olabilir, dikkatli bak. Soruların içine tik bilgisi yazma.
+4. unclear: Gri ya da kırmızı şık işaretlerini okuyamıyorsan true (tikin hangi soruya ait olduğu için unclear YAZMA, onu uygulama kendisi bulur) (nedenini note alanına yaz). Tahmin etme.
 
 Yok say (rapora YAZMA):
 - Soru numarasının etrafındaki daire ya da oval.
@@ -78,20 +79,25 @@ const LETTERS = { type: 'array', items: { type: 'string', enum: ['A', 'B', 'C', 
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['page_ok', 'problem', 'questions'],
+  required: ['page_ok', 'problem', 'questions', 'ticks'],
   properties: {
     page_ok: { type: 'boolean' },
     problem: { type: 'string' },
+    ticks: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false, required: ['qno', 'tip', 'box'],
+        properties: { qno: { type: 'integer' }, tip: { type: 'array', items: { type: 'number' } }, box: { type: 'array', items: { type: 'number' } } }
+      }
+    },
     questions: {
       type: 'array',
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['no', 'tick', 'user_choices', 'red_choices', 'tick_box', 'unclear', 'topics', 'box', 'note'],
+        required: ['no', 'user_choices', 'red_choices', 'unclear', 'topics', 'box', 'note'],
         properties: {
           no: { type: 'integer' },
-          tick: { type: 'boolean' },
-          tick_box: { type: 'array', items: { type: 'number' } },
           user_choices: LETTERS,
           red_choices: LETTERS,
           unclear: { type: 'boolean' },

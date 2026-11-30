@@ -95,55 +95,41 @@ function applyMark(q, rq) {
 }
 
 
-/* ---------- tikin hangi soruya ait olduğunu konumla doğrulama ---------- */
-function tickBox(b) {
-  if (!Array.isArray(b) || b.length !== 4) return null;
-  const [x0, y0, x1, y1] = b.map(Number);
-  if ([x0, y0, x1, y1].some(v => !isFinite(v))) return null;
-  if (x1 - x0 < 0.01 || y1 - y0 < 0.01) return null;
-  return [Math.max(0, x0), Math.max(0, y0), Math.min(1, x1), Math.min(1, y1)];
+/* ---------- tikin hangi soruya ait olduğunu sivri alt uca göre bulma ---------- */
+function distToBox(pt, b) {
+  const dx = Math.max(b[0] - pt[0], 0, pt[0] - b[2]);
+  const dy = Math.max(b[1] - pt[1], 0, pt[1] - b[3]);
+  return Math.hypot(dx, dy);
 }
-function overlapFrac(t, q) { // tik alanının ne kadarı bu sorunun alanının içinde
-  const w = Math.min(t[2], q[2]) - Math.max(t[0], q[0]);
-  const h = Math.min(t[3], q[3]) - Math.max(t[1], q[1]);
-  if (w <= 0 || h <= 0) return 0;
-  return (w * h) / ((t[2] - t[0]) * (t[3] - t[1]));
-}
-// Tik ile soru alanları çakışmıyorsa karışmaz (tik sorunun üstündeki boşlukta olabilir).
-// İki soruya benzer oranda oturuyorsa ya da başka bir soruya daha çok oturuyorsa tahmin etmez, sorar.
-function checkTicks(questions, issues, meta) {
-  const bad = new Map();
-  const flag = (qi, reason) => { if (!bad.has(qi)) bad.set(qi, reason); };
-  const claimed = new Map();
-  meta.forEach(m => {
-    if (!m.tick || !m.tbox) return;
-    const sc = meta.filter(o => o.box).map(o => ({ o, f: overlapFrac(m.tbox, o.box) })).filter(x => x.f > 0.05).sort((a, b) => b.f - a.f);
-    if (!sc.length) return;
-    const best = sc[0], second = sc[1];
-    const own = (sc.filter(x => x.o === m)[0] || { f: 0 }).f;
-    if (best.o !== m && best.f > 0.3 && best.f > 2 * own) {
-      flag(m.qi, 'Tikin bu soruya mı, ' + questions[best.o.qi].no + '. soruya mı ait olduğu belli değil.');
-      flag(best.o.qi, 'Bu sorunun üstündeki tik başka bir soruya (' + questions[m.qi].no + ') ait olabilir.');
-    } else if (best.o === m && second && second.f >= 0.7 * best.f) {
-      flag(m.qi, 'Tik ' + questions[m.qi].no + '. soru ile ' + questions[second.o.qi].no + '. soru arasında kalıyor, hangisine ait olduğu belli değil.');
-      flag(second.o.qi, 'Bu sorunun yanındaki tik ' + questions[m.qi].no + '. soruya ait olabilir.');
-    }
-    claimed.set(best.o.qi, (claimed.get(best.o.qi) || 0) + 1);
+// Dönen küme: tik atanmış soru numaraları. Alt uç hangi sorunun alanındaysa tik odur; hiçbirinde değilse en yakın soru
+// (yapay zekânın söylediği numara da yakınsa o). Konum yoksa yapay zekânın söylediği numara kullanılır.
+function tickedNumbers(raw) {
+  const set = new Set();
+  const qs = (raw.questions || []).map(rq => ({ no: rq.no, box: validBox(rq.box) }));
+  const nos = new Set(qs.map(x => x.no));
+  (raw.ticks || []).forEach(tk => {
+    const claimed = nos.has(tk.qno) ? tk.qno : null;
+    const tip = Array.isArray(tk.tip) && tk.tip.length === 2 && tk.tip.every(v => isFinite(Number(v))) ? tk.tip.map(Number) : null;
+    const boxed = qs.filter(x => x.box);
+    if (!tip || !boxed.length) { if (claimed != null) set.add(claimed); return; }
+    const sc = boxed.map(x => ({ no: x.no, d: distToBox(tip, x.box) })).sort((a, b) => a.d - b.d);
+    const inside = sc.filter(x => x.d <= 0.01);
+    let pick = null;
+    if (inside.length) pick = inside.some(x => x.no === claimed) ? claimed : inside[0].no;
+    else if (claimed != null && sc.some(x => x.no === claimed && x.d <= sc[0].d + 0.06)) pick = claimed;
+    else if (sc[0].d < 0.1) pick = sc[0].no;
+    else pick = claimed;
+    if (pick != null) set.add(pick);
   });
-  claimed.forEach((n, qi) => { if (n > 1) flag(qi, 'Bu soruda birden fazla tik görünüyor.'); });
-  bad.forEach((reason, qi) => {
-    const q = questions[qi];
-    q.st = 'U'; q.user = null; q.correct = null; q.topics = [];
-    const ex = issues.filter(x => x.qi === qi)[0];
-    if (ex) ex.reason = reason + ' ' + ex.reason; else issues.push({ qi, reason });
-  });
+  return set;
 }
 
 export function digestPage(exam, raw, pageIdx, allowed) {
   const asm = { ti: exam.asm.ti, lastNo: exam.asm.lastNo };
   const forced = (exam.pageTest || {})[pageIdx];
   const seen = new Set((exam.questions || []).map(q => q.t + ':' + q.no));
-  const questions = [], issues = [], meta = [];
+  const questions = [], issues = [];
+  const ticked = Array.isArray(raw.ticks) ? tickedNumbers(raw) : null;
   (raw.questions || []).forEach(rq => {
     const no = rq.no;
     let t;
@@ -159,17 +145,15 @@ export function digestPage(exam, raw, pageIdx, allowed) {
     let reason = null;
     if (!d) reason = 'Soru numarası bu testin aralığında değil (' + no + ').';
     else if (seen.has(t + ':' + no)) reason = 'Bu soru daha önce okunmuş (aynı numara tekrar çıktı).';
-    else reason = applyMark(q, rq);
+    else reason = applyMark(q, ticked ? { ...rq, tick: ticked.has(no) } : rq);
     const cand = (rq.topics || []).filter(x => allowed.has(x)).filter((x, i, a) => a.indexOf(x) === i);
     if (cand.length) q.cand = cand;
     if (q.st === 'Y' || q.st === 'B') q.topics = cand.slice();
     if (!forced) asm.lastNo = no;
     if (d) seen.add(t + ':' + no);
     questions.push(q);
-    meta.push({ qi: questions.length - 1, box: q.box, tick: !!rq.tick, tbox: tickBox(rq.tick_box) });
     if (reason) issues.push({ qi: questions.length - 1, reason });
   });
-  checkTicks(questions, issues, meta);
   return { questions, issues, asm };
 }
 
