@@ -235,6 +235,9 @@ SC.result = cur => {
   const all = an.allQuestions(e);
   const unread = all.filter(q => q.st === 'U').length;
   const wrong = all.filter(q => q.st === 'Y' || q.st === 'B');
+  const chk = all.filter(q => q.chk);
+  const chkHtml = chk.length ? '<h3 class="sec">Bir kontrol et <span class="cnt">' + chk.length + '</span></h3><p class="hint">Bu sorulara uygulama sana sormadan karar verdi ama kanıt zayıftı. Dokunup fotoğrafa bak, yanlışsa düzelt.</p>' +
+    chk.map(q => '<button class="wrow" data-a="openQ" data-id="' + e.id + '" data-t="' + q.t + '" data-no="' + q.no + '"><span class="no">' + q.no + '</span><span class="wb"><span class="wl"><span class="pill ' + q.st + '">' + SN[q.st] + '</span><span>' + DNAME[q.d] + '</span></span><span class="hint">' + esc(q.chk) + '</span></span></button>').join('') : '';
   const groups = COLS[e.type].map(d => {
     const items = wrong.filter(q => q.d === d);
     if (!items.length) return '';
@@ -249,7 +252,7 @@ SC.result = cur => {
   const body = '<div class="ec-meta"><span class="tchip ' + e.type + '">' + e.type + '</span>' + fdate(e.date) + ' · ' + e.photos.length + ' fotoğraf</div>' +
     (unread ? '<div class="warn"><b>' + unread + ' soru okunmadı.</b> Gözden geçir ekranından elle girebilir ya da üstteki menüden fotoğraf ekleyebilirsin. Net, okunan sorulara göre hesaplandı.</div>' : '') +
     '<h3 class="sec">Ders netleri</h3>' + resultTable(e) +
-    '<button class="btn ghost wide" data-a="toReview" data-id="' + e.id + '">Okunan cevapları gözden geçir</button>' +
+    '<button class="btn ghost wide" data-a="toReview" data-id="' + e.id + '">Okunan cevapları gözden geçir</button>' + chkHtml +
     '<h3 class="sec">Yanlış ve boş sorular <span class="cnt">' + wrong.length + '</span></h3>' + (groups || '<p class="hint">Yanlış ya da boş soru yok.</p>') +
     '<h3 class="sec">Bu denemede çalışman gereken konular</h3>' +
     (al.length ? '<div class="card" style="padding:4px 14px"><ul class="agg" style="list-style:none;margin:0;padding:0">' + al.map(a => '<li><span>' + esc(leaf(a.t)) + ' <small>· ' + DNAME[a.d] + '</small></span><span>' + a.n + ' soru</span></li>').join('') + '</ul></div>' : '<p class="hint">Konu etiketi yok.</p>');
@@ -768,6 +771,7 @@ A.qSave = async () => {
   q.user = dr.st === 'B' ? null : dr.user;
   q.correct = dr.st === 'D' ? dr.user : dr.correct;
   q.topics = dr.st === 'D' ? [] : dr.topics.slice();
+  delete q.chk;
   await an.persist(e);
   S.sheet = null; render(); toast('Kaydedildi');
 };

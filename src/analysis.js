@@ -82,8 +82,16 @@ function applyMark(q, rq) {
   const g = r.grays, c = r.reds;
   if (r.unclear) return r.note ? 'Emin olunamadı: ' + r.note : 'İşaret okunamadı.';
   if (g.length > 1) return 'Birden fazla şık işaretli görünüyor (' + g.join(', ') + ').';
-  // Hiçbir şık gri işaretli değil -> boş (tik, numara dairesi, çizgi olsa bile).
-  if (!g.length) { q.st = 'B'; q.correct = c.length === 1 ? c[0] : null; return null; }
+  // Hiçbir şık gri işaretli değil.
+  if (!g.length) {
+    // Hiçbir işaret yok (numara dairesi, çizgi gibi yok sayılanlar hariç) -> kesin boş.
+    if (!r.tick && !c.length) { q.st = 'B'; q.correct = null; return null; }
+    // Tik var ama gri şık görünmüyor: yapay zekâ gri ovali kaçırmış olabilir, sana sorulur.
+    if (r.tick) return 'Tik var ama gri (senin) şık işareti görünmüyor. Boş mu, doğru mu?';
+    // Sadece kırmızı işaret var: boş olabilir, ama gri ovali kaçırmış olabiliriz; ikinci bakışla doğrulanır.
+    q.weak = true;
+    return 'Gri işaretli şık görünmüyor, yalnızca kırmızı işaret var (' + c.join(', ') + '). Boş mu?';
+  }
   const u = g[0];
   if (r.tick) {
     if (c.length) return 'Tik var ama kırmızı bir işaret de görünüyor (' + c.join(', ') + '). Hangisi doğru?';
@@ -129,7 +137,7 @@ function tickedNumbers(raw) {
 }
 
 /* ---------- ikinci bakış: belirsiz soruyu kırpılmış yakın görüntüden yeniden oku ---------- */
-const NO_REFINE = /aralığında|daha önce okunmuş/;
+const NO_REFINE = /aralığında|daha önce okunmuş|Tik var ama gri/;
 async function refine(exam, i, res, dg, blob, st) {
   res.refined = res.refined || {};
   let changed = false, calls = 0;
@@ -147,9 +155,20 @@ async function refine(exam, i, res, dg, blob, st) {
       } catch (e) { keep.push(is); continue; }
     }
     const t = { t: q.t, no: q.no, d: q.d, st: 'U', user: null, correct: null };
+    if (q.weak) {
+      // Sadece kırmızı işaret vardı. İki okuma da "gri yok, tik yok" derse boş kabul edilir; çelişirse sana sorulur.
+      const n2 = norm(r2);
+      if (n2.unclear || n2.tick || n2.grays.length) { is.reason = 'İki okuma çelişiyor: ilk okumada gri şık yoktu, yakın görüntüde ' + (n2.unclear ? 'işaretler okunamadı' : n2.grays.length ? 'gri şık (' + n2.grays.join(', ') + ') görünüyor' : 'tik görünüyor') + '.'; keep.push(is); continue; }
+      const first = norm(res.questions.filter(x => x.no === q.no)[0] || {});
+      q.st = 'B'; q.user = null; q.correct = first.reds.length === 1 ? first.reds[0] : (norm(r2).reds.length === 1 ? norm(r2).reds[0] : null);
+      q.chk = 'Boş sayıldı: gri işaret görünmüyor, yalnızca kırmızı işaret var.';
+      delete q.weak;
+      if (q.st === 'B') q.topics = (q.cand || []).slice();
+      continue;
+    }
     const reason = applyMark(t, r2);
     if (reason) { keep.push(is); continue; }
-    q.st = t.st; q.user = t.user; q.correct = t.correct;
+    q.st = t.st; q.user = t.user; q.correct = t.correct; q.chk = 'İkinci bakışla (yakın görüntüden) belirlendi.';
     if (q.st === 'Y' || q.st === 'B') q.topics = (q.cand || []).slice();
   }
   dg.issues = keep;
@@ -192,7 +211,7 @@ export function digestPage(exam, raw, pageIdx, allowed) {
 }
 
 function commitPage(exam, i, qs, asm) {
-  qs.forEach(q => { delete q.cand; exam.questions.push(q); });
+  qs.forEach(q => { delete q.cand; delete q.weak; exam.questions.push(q); });
   exam.asm = asm;
   exam.pageStatus[i] = 'done';
   delete exam.raw[i];
