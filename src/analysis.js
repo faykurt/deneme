@@ -75,16 +75,19 @@ function applyMark(q, rq) {
       q.st = 'D'; q.user = u; q.correct = u; return null;
     case 'numara_daire':
       if (u) return 'Soru numarası yuvarlak ama bir şık da işaretli görünüyor.';
-      if (!c) return 'Boş soru ama doğru şık yuvarlak içinde görünmüyor.';
-      q.st = 'B'; q.correct = c; return null;
+      q.st = 'B'; q.correct = c || null; return null;
     case 'carpi':
+      if (u && c && u !== c) { q.st = 'Y'; q.user = u; q.correct = c; return null; }
+      return 'Çarpı var ama şıklar okunamadı ya da aynı görünüyor.';
     case 'yok':
-      // Tik yok: senin şıkkından farklı bir şık yuvarlaksa yanlıştır.
+      // Tik yok.
+      // Gri (kurşun kalem) şıktan başka, farklı renkte bir şık yuvarlaksa: yanlış.
       if (u && c && u !== c) { q.st = 'Y'; q.user = u; q.correct = c; return null; }
       if (u && c && u === c) return 'Senin şıkkın ile doğru şık aynı görünüyor.';
-      if (u && !c) return 'Tik yok ve doğru şık yuvarlak içinde görünmüyor.';
-      if (!u && c) return 'Senin şıkkın görünmüyor. Boş mu bıraktın?';
-      return 'Bu soruda tik, numara yuvarlağı ya da yuvarlak şık bulunamadı.';
+      // Gri şık var ama başka renkli şık yok: emin olunamaz, sor.
+      if (u && !c) return 'Tik yok ve farklı renkte bir doğru şık görünmüyor.';
+      // Gri şık yok: hiçbir şey işaretlenmemiş (ya da sadece doğru şık yuvarlak) -> boş.
+      q.st = 'B'; q.correct = c || null; return null;
     default:
       return rq.note ? 'Emin olunamadı: ' + rq.note : 'İşaret okunamadı.';
   }

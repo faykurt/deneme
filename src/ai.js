@@ -55,15 +55,15 @@ const SYSTEM = `Sen, YKS (TYT/AYT) deneme sınavı kitapçığı sayfalarının 
 El işaretleri:
 - Öğrenci, seçtiği şıkkı KURŞUN KALEMLE (gri) yuvarlak içine alır. Elediği şıkların üstünü çizgiyle karalar. Üstü çizili şık seçim DEĞİLDİR; yuvarlak içine alınmış şık seçimdir.
 - TİK: "V" ya da onay işareti şeklindeki işaret. Soru numarasının yanında ya da üstünde olur, bazen büyük çizilip sorunun üzerine yayılır; hangi soruya ait olduğunu konumundan anla (sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir). Tik varsa soru DOĞRUDUR.
-- BOŞ soru: soru numarası yuvarlak içine alınmıştır (ya da yanında "BOŞ" yazar). Öğrenci şık yuvarlamamıştır. Doğru şık başka bir kalemle yuvarlak içine alınmış olabilir.
-- YANLIŞ soru: tik yoktur ve numara yuvarlak değildir; öğrencinin kurşun kalemle yuvarladığı şıkka ek olarak FARKLI bir şık daha (doğru şık) başka bir kalemle yuvarlak içine alınmıştır. Yanlış sorulara çarpı atılmaz; yine de X şeklinde bir çarpı görürsen mark='carpi' yaz.
+- BOŞ soru: öğrenci kurşun kalemle (gri) hiçbir şık yuvarlamamıştır ve tik yoktur. Soru numarası yuvarlak içine alınmış ya da yanında "BOŞ" yazılı olabilir, ama bu şart değildir. Doğru şık başka bir renkli kalemle yuvarlak içine alınmış olabilir. Soruda hiçbir işaret yoksa da soru BOŞTUR.
+- YANLIŞ soru: tik yoktur; öğrencinin kurşun kalemle (gri) yuvarladığı şıkka ek olarak FARKLI bir şık, gri dışında bir renkle (kırmızı, mavi, turuncu, pembe, yeşil, siyah tükenmez vb.) yuvarlak içine alınmıştır. Bu renkli şık doğru şıktır. Yanlış sorulara çarpı atılmaz; yine de X şeklinde bir çarpı görürsen mark='carpi' yaz.
 - Doğru sorularda genelde sadece öğrencinin şıkkı yuvarlaktır.
 Şıklar A, B, C, D, E harfleridir.
 
 Kurallar:
 1. Sayfadaki her soru için bir kayıt yaz. Soru numarasını sayfada basılı olduğu gibi yaz.
-2. mark alanı: soruda tik varsa 'tik'; numara yuvarlak içindeyse ya da "BOŞ" yazıyorsa 'numara_daire'; çarpı varsa 'carpi'; bunlardan hiçbiri yoksa 'yok'; işaretleri anlayamıyorsan ya da çelişkili görüyorsan 'belirsiz' (nedenini note alanına yaz). Tahmin etme.
-3. user_choice: öğrencinin kurşun kalemle yuvarladığı şık harfi (yoksa boş metin). correct_choice: öğrencinin şıkkından FARKLI olarak yuvarlanmış şık harfi (yoksa boş metin). Aynı şık hem öğrencinin seçimi hem doğruysa sadece user_choice'a yaz, correct_choice boş kalsın.
+2. mark alanı: soruda tik varsa 'tik'; numara yuvarlak içindeyse ya da "BOŞ" yazıyorsa 'numara_daire'; çarpı varsa 'carpi'; bunlardan hiçbiri yoksa 'yok' (hiçbir şık yuvarlak değilse de 'yok' yaz ve şık alanlarını boş bırak); işaretleri anlayamıyorsan ya da çelişkili görüyorsan 'belirsiz' (nedenini note alanına yaz). Tahmin etme.
+3. user_choice: öğrencinin kurşun kalemle (gri) yuvarladığı şık harfi (yoksa boş metin). correct_choice: gri dışında bir renkle yuvarlanmış, öğrencinin şıkkından FARKLI şık harfi (yoksa boş metin). Aynı şık hem öğrencinin seçimi hem doğruysa sadece user_choice'a yaz, correct_choice boş kalsın.
 4. Fotoğrafta komşu sayfanın kenarı ya da başka cisimler görünebilir. Yalnızca ana sayfayı (ortadaki, tamamı görünen sayfa) oku. Komşu sayfaya ait yarım soruları YOK SAY ve bunlar yüzünden page_ok=false yapma.
 5. Ana sayfadaki bir soru kesikse, bulanıksa ya da işaretleri okunamıyorsa page_ok=false yap ve problem alanına kısa, Türkçe bir açıklama yaz (hangi soru, ne sorun). Sorun yoksa problem boş metin olsun.
 6. Sayfada soru yoksa (kapak, boş sayfa, cevap anahtarı gibi) page_ok=false yap, questions boş olsun, problem alanına sayfanın ne olduğunu yaz.

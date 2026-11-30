@@ -199,7 +199,7 @@ SC.fix = cur => {
   let ok = false;
   if (s.st === 'D') ok = !!s.user;
   else if (s.st === 'Y') ok = !!(s.user && s.correct && (s.user === '?' || s.correct === '?' || s.user !== s.correct));
-  else if (s.st === 'B') ok = !!s.correct;
+  else if (s.st === 'B') ok = true;
   const hasBox = !!q.box && !S.fxFull;
   const body = '<div class="issue"><b>' + (p.issueIdx + 1) + ' / ' + p.issues.length + ' · ' + qLabel(q) + '</b><p>' + esc(iss.reason) + '</p></div>' +
     '<div class="cropcap">' + (hasBox ? 'Fotoğraftan kırpılan soru' : 'Sayfa ' + (p.page + 1)) + (q.box ? ' <button class="threp" data-a="fxFull" style="margin-left:8px">' + (S.fxFull ? 'Soruya yaklaş' : 'Tam sayfa') + '</button>' : '') + '</div>' +
@@ -411,10 +411,10 @@ SC.topiclist = () => {
 
 SC.help = () => {
   const body = '<p class="lead">Denemeyi kontrol ederken bu işaretleri kullan. Uygulama renge değil şekle bakar.</p><div class="legend">' +
-    '<div class="card lg"><h4><span class="sw" style="background:#e9539a"></span>Doğru soru</h4><ul><li>Soru numarasının yanına <b>tik (V)</b> at.</li><li>Seçtiğin şıkkı kurşun kalemle <b>yuvarlak içine</b> al, elediklerinin üstünü çiz.</li></ul>' + qImg({ no: 7, st: 'D', user: 'C', correct: 'C' }) + '</div>' +
-    '<div class="card lg"><h4><span class="sw" style="background:#9aa3b2"></span>Yanlış soru</h4><ul><li>Tik atma, çarpı da gerekmez.</li><li>Seçtiğin şıkkı kurşun kalemle yuvarlak içine al.</li><li>Doğru şıkkı <b>başka bir kalemle</b> (ör. kırmızı) yuvarlak içine al.</li><li>Tik yoksa ve iki farklı şık yuvarlaksa uygulama soruyu yanlış sayar.</li></ul>' + qImg({ no: 8, st: 'Y', user: 'B', correct: 'E' }) + '</div>' +
-    '<div class="card lg"><h4><span class="sw" style="background:#2d63d8"></span>Boş soru</h4><ul><li>Soru numarasını <b>yuvarlak içine</b> al (ya da yanına BOŞ yaz).</li><li>Şık yuvarlama.</li><li>Doğru şıkkı başka bir kalemle yuvarlak içine al.</li></ul>' + qImg({ no: 9, st: 'B', user: null, correct: 'D' }) + '</div>' +
-    '<div class="card"><p class="hint">İşaret yoksa, iki işaret çakışıyorsa ya da bir şey okunamazsa uygulama analizi durdurur ve sana sorar. Hatırlamıyorsan ya da bilmiyorsan şık seçerken <b>Bilmiyorum</b> diyebilirsin, soru yine de sayılır.</p></div></div>';
+    '<div class="card lg"><h4><span class="sw" style="background:#e9539a"></span>Doğru soru</h4><ul><li>Soru numarasının yanına <b>tik (V)</b> at.</li><li>Seçtiğin şıkkı kurşun kalemle (gri) <b>yuvarlak içine</b> al, elediklerinin üstünü çiz.</li></ul>' + qImg({ no: 7, st: 'D', user: 'C', correct: 'C' }) + '</div>' +
+    '<div class="card lg"><h4><span class="sw" style="background:#9aa3b2"></span>Yanlış soru</h4><ul><li>Tik atma, çarpı da gerekmez.</li><li>Seçtiğin şıkkı kurşun kalemle (gri) yuvarlak içine al.</li><li>Doğru şıkkı <b>gri dışında bir renkle</b> (ör. kırmızı) yuvarlak içine al.</li><li>Tik yoksa ve gri şıktan başka, renkli bir şık yuvarlaksa soru yanlış sayılır.</li></ul>' + qImg({ no: 8, st: 'Y', user: 'B', correct: 'E' }) + '</div>' +
+    '<div class="card lg"><h4><span class="sw" style="background:#2d63d8"></span>Boş soru</h4><ul><li>Hiçbir şık yuvarlama, tik de atma. <b>Hiçbir işaret yoksa soru boş sayılır.</b></li><li>İstersen soru numarasını yuvarlak içine al ya da yanına BOŞ yaz.</li><li>İstersen doğru şıkkı renkli kalemle yuvarlak içine al.</li></ul>' + qImg({ no: 9, st: 'B', user: null, correct: 'D' }) + '</div>' +
+    '<div class="card"><p class="hint">İki işaret çakışıyorsa ya da bir şey okunamazsa uygulama analizi durdurur ve sana sorar. Hatırlamıyorsan ya da bilmiyorsan şık seçerken <b>Bilmiyorum</b> diyebilirsin, soru yine de sayılır.</p></div></div>';
   return { title: 'Yardım: işaretler', body, nonav: true };
 };
 
@@ -449,7 +449,7 @@ function sheetHTML() {
     let ok = false;
     if (st === 'D') ok = !!dr.user;
     else if (st === 'Y') ok = !!(dr.user && dr.correct && (dr.user === '?' || dr.correct === '?' || dr.user !== dr.correct));
-    else if (st === 'B') ok = !!dr.correct;
+    else if (st === 'B') ok = true;
     inner = '<div class="sh-h"><b>' + qLabel(q) + '</b><button class="ib" data-a="closeSheet" aria-label="Kapat">' + IC.close + '</button></div>' +
       '<div class="fld"><span class="lbl">Durum</span><div class="seg3">' + ['D', 'Y', 'B'].map(x => '<button class="sbtn ' + x + (st === x ? ' on' : '') + '" data-a="qSt" data-v="' + x + '">' + SN[x] + '</button>').join('') + '</div></div>' +
       (st && st !== 'B' ? '<div class="fld"><span class="lbl">Senin şıkkın</span>' + letters(dr.user, 'qUser') + '</div>' : '') +
