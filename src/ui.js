@@ -168,7 +168,7 @@ SC.progress = cur => {
       '<p class="hint">Analiz sürerken uygulamayı açık tut. Ekran kapanmaz. Başka uygulamaya geçersen durur, dönünce kaldığı yerden sürer. Emin olamadığı bir şey olursa durur ve düzeltme ekranı açılır.</p>' +
       '<div class="actions"><button class="btn" data-a="toList">Denemelere dön</button><button class="btn danger" data-a="cancelAn" data-id="' + e.id + '">Analizi iptal et</button></div>';
   }
-  return { title: 'Analiz', body, nonav: true };
+  return { title: 'Analiz', body, nonav: true, menu: true };
 };
 
 /* ---------- Düzeltme ---------- */
@@ -191,7 +191,7 @@ SC.fix = cur => {
       '<div class="page">' + photoImg(e.photos[p.page], null, 'fullimg') + '</div>' +
       '<div class="actions"><button class="btn primary" data-a="fixCam">' + IC.cam + ' Kamerayla yeniden çek</button><button class="btn" data-a="fixPick">' + IC.img + ' Galeriden değiştir</button>' +
       '<button class="btn ghost" data-a="fixSkipPage">Bu sayfayı atla, soruları sonra elle girerim</button></div>';
-    return { title: 'Düzeltme gerekiyor', body, nonav: true };
+    return { title: 'Düzeltme gerekiyor', body, nonav: true, menu: true };
   }
   fxInit(e);
   const iss = p.issues[p.issueIdx], q = p.questions[iss.qi], s = S.fx;
@@ -210,7 +210,7 @@ SC.fix = cur => {
     (s.st === 'Y' && s.user && s.user !== '?' && s.user === s.correct ? '<div class="warn">Yanlış soruda senin şıkkın ile doğru şık aynı olamaz.</div>' : '') +
     '<div class="actions"><button class="btn primary" data-a="fxSave" ' + (ok ? '' : 'disabled') + '>Kaydet ve devam et</button>' +
     '<button class="btn ghost" data-a="fxLater">Okunmadı say, sonra elle girerim</button></div>';
-  return { title: 'Düzeltme gerekiyor', body, nonav: true };
+  return { title: 'Düzeltme gerekiyor', body, nonav: true, menu: true };
 };
 
 /* ---------- Sonuç ---------- */
@@ -413,7 +413,7 @@ SC.help = () => {
   const body = '<p class="lead">Denemeyi kontrol ederken bu işaretleri kullan. Uygulama renge değil şekle bakar.</p><div class="legend">' +
     '<div class="card lg"><h4><span class="sw" style="background:#e9539a"></span>Doğru soru</h4><ul><li>Soru numarasının yanına <b>tik (V)</b> at.</li><li>Seçtiğin şıkkı kurşun kalemle (gri) <b>yuvarlak içine</b> al, elediklerinin üstünü çiz.</li></ul>' + qImg({ no: 7, st: 'D', user: 'C', correct: 'C' }) + '</div>' +
     '<div class="card lg"><h4><span class="sw" style="background:#9aa3b2"></span>Yanlış soru</h4><ul><li>Tik atma, çarpı da gerekmez.</li><li>Seçtiğin şıkkı kurşun kalemle (gri) yuvarlak içine al.</li><li>Doğru şıkkı <b>gri dışında bir renkle</b> (ör. kırmızı) yuvarlak içine al.</li><li>Tik yoksa ve gri şıktan başka, renkli bir şık yuvarlaksa soru yanlış sayılır.</li></ul>' + qImg({ no: 8, st: 'Y', user: 'B', correct: 'E' }) + '</div>' +
-    '<div class="card lg"><h4><span class="sw" style="background:#2d63d8"></span>Boş soru</h4><ul><li>Hiçbir şık yuvarlama, tik de atma. <b>Hiçbir işaret yoksa soru boş sayılır.</b></li><li>İstersen soru numarasını yuvarlak içine al ya da yanına BOŞ yaz.</li><li>İstersen doğru şıkkı renkli kalemle yuvarlak içine al.</li></ul>' + qImg({ no: 9, st: 'B', user: null, correct: 'D' }) + '</div>' +
+    '<div class="card lg"><h4><span class="sw" style="background:#2d63d8"></span>Boş soru</h4><ul><li>Hiçbir şık yuvarlama, tik de atma. <b>Hiçbir işaret yoksa soru boş sayılır.</b></li><li>İstersen soru numarasını yuvarlak içine al. Yazı yazmana gerek yok, uygulama el yazısı notlarını okumaz.</li><li>İstersen doğru şıkkı renkli kalemle yuvarlak içine al.</li></ul>' + qImg({ no: 9, st: 'B', user: null, correct: 'D' }) + '</div>' +
     '<div class="card"><p class="hint">İki işaret çakışıyorsa ya da bir şey okunamazsa uygulama analizi durdurur ve sana sorar. Hatırlamıyorsan ya da bilmiyorsan şık seçerken <b>Bilmiyorum</b> diyebilirsin, soru yine de sayılır.</p></div></div>';
   return { title: 'Yardım: işaretler', body, nonav: true };
 };
@@ -439,6 +439,9 @@ function sheetHTML() {
       '<button class="li" data-a="menuEdit"><span class="lt2"><b>Adı ve tarihi düzenle</b></span></button>' +
       '<button class="li" data-a="menuAdd"><span class="lt2"><b>Fotoğraf ekle</b><small>Eksik kalan sayfaları ekle</small></span></button>' +
       '<button class="li" data-a="menuDel"><span class="lt2"><b style="color:var(--red)">Denemeyi sil</b></span></button></div>';
+  } else if (sh.kind === 'delmenu') {
+    inner = '<div class="sh-h"><b>' + esc(exById(sh.id).name) + '</b><button class="ib" data-a="closeSheet" aria-label="Kapat">' + IC.close + '</button></div><div class="list">' +
+      '<button class="li" data-a="menuDel"><span class="lt2"><b style="color:var(--red)">Denemeyi sil</b><small>Deneme ve fotoğrafları silinir</small></span></button></div>';
   } else if (sh.kind === 'draftmenu') {
     inner = '<div class="sh-h"><b>Taslak</b><button class="ib" data-a="closeSheet" aria-label="Kapat">' + IC.close + '</button></div><div class="list">' +
       '<button class="li" data-a="draftDel"><span class="lt2"><b style="color:var(--red)">Taslağı sil</b><small>Taslak ve eklenen fotoğraflar silinir</small></span></button></div>';
@@ -676,6 +679,7 @@ A.openQ = d => go('question', { id: d.id, t: d.t, no: +d.no });
 A.toReview = d => go('review', { id: d.id });
 A.menu = () => {
   const cur = top();
+  if (cur.s === 'progress' || cur.s === 'fix') { S.sheet = { kind: 'delmenu', id: cur.id }; renderOverlays(); return; }
   if (cur.s === 'new' || cur.s === 'photos') { S.sheet = { kind: 'draftmenu', id: S.form.id }; renderOverlays(); return; }
   S.sheet = { kind: 'menu', id: cur.id }; renderOverlays();
 };
