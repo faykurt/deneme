@@ -2,7 +2,7 @@
 import { STRUCT, DNAME, dersOf, testMax, testById } from './data.js';
 import { validBox } from './img.js';
 import { putExam, getPhoto, putPhoto, delPhoto } from './store.js';
-import { readPage, explainError } from './ai.js';
+import { readPage, readQuestion, explainError } from './ai.js';
 
 export const hooks = {
   settings: () => ({ apiKey: '', model: '', topics: {} }),
@@ -101,27 +101,59 @@ function distToBox(pt, b) {
   const dy = Math.max(b[1] - pt[1], 0, pt[1] - b[3]);
   return Math.hypot(dx, dy);
 }
-// Dönen küme: tik atanmış soru numaraları. Alt uç hangi sorunun alanındaysa tik odur; hiçbirinde değilse en yakın soru
-// (yapay zekânın söylediği numara da yakınsa o). Konum yoksa yapay zekânın söylediği numara kullanılır.
+// Tik ipuçlarını "veya" mantığıyla birleştirir: yapay zekânın yazdığı numara, sivri alt ucun düştüğü soru, en yakın soru.
+// Soluk (arkadan görünen) tikler sayılmaz. İpuçları birbiriyle çelişirse soru "ambiguous" olur (kırpmadan yeniden okunur).
 function tickedNumbers(raw) {
-  const set = new Set();
+  const set = new Set(), amb = new Set();
   const qs = (raw.questions || []).map(rq => ({ no: rq.no, box: validBox(rq.box) }));
   const nos = new Set(qs.map(x => x.no));
   (raw.ticks || []).forEach(tk => {
+    if (tk.solid === false) return;
     const claimed = nos.has(tk.qno) ? tk.qno : null;
     const tip = Array.isArray(tk.tip) && tk.tip.length === 2 && tk.tip.every(v => isFinite(Number(v))) ? tk.tip.map(Number) : null;
     const boxed = qs.filter(x => x.box);
     if (!tip || !boxed.length) { if (claimed != null) set.add(claimed); return; }
     const sc = boxed.map(x => ({ no: x.no, d: distToBox(tip, x.box) })).sort((a, b) => a.d - b.d);
-    const inside = sc.filter(x => x.d <= 0.01);
-    let pick = null;
-    if (inside.length) pick = inside.some(x => x.no === claimed) ? claimed : inside[0].no;
-    else if (claimed != null && sc.some(x => x.no === claimed && x.d <= sc[0].d + 0.06)) pick = claimed;
-    else if (sc[0].d < 0.1) pick = sc[0].no;
-    else pick = claimed;
-    if (pick != null) set.add(pick);
+    const inside = sc.filter(x => x.d <= 0.01).map(x => x.no);
+    if (inside.length === 1) {
+      if (claimed != null && claimed !== inside[0]) { amb.add(claimed); amb.add(inside[0]); }
+      else set.add(inside[0]);
+    } else if (inside.length > 1) {
+      if (claimed != null && inside.indexOf(claimed) >= 0) set.add(claimed);
+      else inside.forEach(n => amb.add(n));
+    } else if (claimed != null && sc.some(x => x.no === claimed && x.d <= sc[0].d + 0.06)) set.add(claimed);
+    else if (sc[0].d < 0.1) set.add(sc[0].no);
+    else if (claimed != null) set.add(claimed);
   });
-  return set;
+  return { set, amb };
+}
+
+/* ---------- ikinci bakış: belirsiz soruyu kırpılmış yakın görüntüden yeniden oku ---------- */
+const NO_REFINE = /aralığında|daha önce okunmuş/;
+async function refine(exam, i, res, dg, blob, st) {
+  res.refined = res.refined || {};
+  let changed = false, calls = 0;
+  const keep = [];
+  for (const is of dg.issues) {
+    const q = dg.questions[is.qi];
+    if (!q.box || !q.d || NO_REFINE.test(is.reason)) { keep.push(is); continue; }
+    let r2 = res.refined[q.no];
+    if (!r2) {
+      if (calls >= 10) { keep.push(is); continue; }
+      calls++;
+      try {
+        const r = await readQuestion({ apiKey: st.apiKey, model: st.model, blob, box: q.box, no: q.no });
+        r2 = r.out; res.refined[q.no] = r2; exam.usage = addUsage(exam.usage, r.usage); changed = true;
+      } catch (e) { keep.push(is); continue; }
+    }
+    const t = { t: q.t, no: q.no, d: q.d, st: 'U', user: null, correct: null };
+    const reason = applyMark(t, r2);
+    if (reason) { keep.push(is); continue; }
+    q.st = t.st; q.user = t.user; q.correct = t.correct;
+    if (q.st === 'Y' || q.st === 'B') q.topics = (q.cand || []).slice();
+  }
+  dg.issues = keep;
+  if (changed) { exam.raw[i] = res; await persist(exam); }
 }
 
 export function digestPage(exam, raw, pageIdx, allowed) {
@@ -129,7 +161,8 @@ export function digestPage(exam, raw, pageIdx, allowed) {
   const forced = (exam.pageTest || {})[pageIdx];
   const seen = new Set((exam.questions || []).map(q => q.t + ':' + q.no));
   const questions = [], issues = [];
-  const ticked = Array.isArray(raw.ticks) ? tickedNumbers(raw) : null;
+  const tk = Array.isArray(raw.ticks) ? tickedNumbers(raw) : null;
+  const ticked = tk && tk.set;
   (raw.questions || []).forEach(rq => {
     const no = rq.no;
     let t;
@@ -145,6 +178,7 @@ export function digestPage(exam, raw, pageIdx, allowed) {
     let reason = null;
     if (!d) reason = 'Soru numarası bu testin aralığında değil (' + no + ').';
     else if (seen.has(t + ':' + no)) reason = 'Bu soru daha önce okunmuş (aynı numara tekrar çıktı).';
+    else if (tk && tk.amb.has(no)) reason = 'Tikin hangi soruya ait olduğu belli değil.';
     else reason = applyMark(q, ticked ? { ...rq, tick: ticked.has(no) } : rq);
     const cand = (rq.topics || []).filter(x => allowed.has(x)).filter((x, i, a) => a.indexOf(x) === i);
     if (cand.length) q.cand = cand;
@@ -264,6 +298,9 @@ export async function runAnalysis(exam) {
         exam.state = 'fix'; await persist(exam); hooks.onFix(exam); return;
       }
       const dg = digestPage(exam, res, i, allowed);
+      if (dg.issues.length) {
+        try { const rec2 = await getPhoto(exam.photos[i]); if (rec2 && rec2.blob) await refine(exam, i, res, dg, rec2.blob, st); } catch (e) { /* ikinci bakış olmadı, sorular sana sorulur */ }
+      }
       if (dg.issues.length) {
         exam.pending = { page: i, kind: 'q', questions: dg.questions, issues: dg.issues, issueIdx: 0, asm: dg.asm };
         exam.state = 'fix'; await persist(exam); hooks.onFix(exam); return;

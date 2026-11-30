@@ -60,3 +60,18 @@ export async function cropUrl(id, box) {
   if (u) cropCache.set(key, u);
   return u;
 }
+
+// Sorunun yakın kırpması (yapay zekâya gönderilecek). Küçük şık işaretlerinin net görünmesi için büyük çözünürlük.
+export async function cropApiImage(blob, box, maxSide = 1600) {
+  const bmp = await bitmapOf(blob);
+  const pad = 0.03;
+  const x0 = Math.max(0, box[0] - pad), y0 = Math.max(0, box[1] - pad), x1 = Math.min(1, box[2] + pad), y1 = Math.min(1, box[3] + pad);
+  const sw = (x1 - x0) * bmp.width, sh = (y1 - y0) * bmp.height;
+  const sc = Math.min(1, maxSide / Math.max(sw, sh));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * sc)); c.height = Math.max(1, Math.round(sh * sc));
+  c.getContext('2d').drawImage(bmp, x0 * bmp.width, y0 * bmp.height, sw, sh, 0, 0, c.width, c.height);
+  if (bmp.close) bmp.close();
+  const url = c.toDataURL('image/jpeg', 0.9);
+  return { media_type: 'image/jpeg', data: url.slice(url.indexOf(',') + 1) };
+}
