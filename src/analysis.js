@@ -94,11 +94,56 @@ function applyMark(q, rq) {
   return 'Senin şıkkın ile doğru şık işareti çelişiyor (' + u + ' / ' + c.join(', ') + ').';
 }
 
+
+/* ---------- tikin hangi soruya ait olduğunu konumla doğrulama ---------- */
+function tickBox(b) {
+  if (!Array.isArray(b) || b.length !== 4) return null;
+  const [x0, y0, x1, y1] = b.map(Number);
+  if ([x0, y0, x1, y1].some(v => !isFinite(v))) return null;
+  if (x1 - x0 < 0.01 || y1 - y0 < 0.01) return null;
+  return [Math.max(0, x0), Math.max(0, y0), Math.min(1, x1), Math.min(1, y1)];
+}
+function overlapFrac(t, q) { // tik alanının ne kadarı bu sorunun alanının içinde
+  const w = Math.min(t[2], q[2]) - Math.max(t[0], q[0]);
+  const h = Math.min(t[3], q[3]) - Math.max(t[1], q[1]);
+  if (w <= 0 || h <= 0) return 0;
+  return (w * h) / ((t[2] - t[0]) * (t[3] - t[1]));
+}
+// Tik ile soru alanları çakışmıyorsa karışmaz (tik sorunun üstündeki boşlukta olabilir).
+// İki soruya benzer oranda oturuyorsa ya da başka bir soruya daha çok oturuyorsa tahmin etmez, sorar.
+function checkTicks(questions, issues, meta) {
+  const bad = new Map();
+  const flag = (qi, reason) => { if (!bad.has(qi)) bad.set(qi, reason); };
+  const claimed = new Map();
+  meta.forEach(m => {
+    if (!m.tick || !m.tbox) return;
+    const sc = meta.filter(o => o.box).map(o => ({ o, f: overlapFrac(m.tbox, o.box) })).filter(x => x.f > 0.05).sort((a, b) => b.f - a.f);
+    if (!sc.length) return;
+    const best = sc[0], second = sc[1];
+    const own = (sc.filter(x => x.o === m)[0] || { f: 0 }).f;
+    if (best.o !== m && best.f > 0.3 && best.f > 2 * own) {
+      flag(m.qi, 'Tikin bu soruya mı, ' + questions[best.o.qi].no + '. soruya mı ait olduğu belli değil.');
+      flag(best.o.qi, 'Bu sorunun üstündeki tik başka bir soruya (' + questions[m.qi].no + ') ait olabilir.');
+    } else if (best.o === m && second && second.f >= 0.7 * best.f) {
+      flag(m.qi, 'Tik ' + questions[m.qi].no + '. soru ile ' + questions[second.o.qi].no + '. soru arasında kalıyor, hangisine ait olduğu belli değil.');
+      flag(second.o.qi, 'Bu sorunun yanındaki tik ' + questions[m.qi].no + '. soruya ait olabilir.');
+    }
+    claimed.set(best.o.qi, (claimed.get(best.o.qi) || 0) + 1);
+  });
+  claimed.forEach((n, qi) => { if (n > 1) flag(qi, 'Bu soruda birden fazla tik görünüyor.'); });
+  bad.forEach((reason, qi) => {
+    const q = questions[qi];
+    q.st = 'U'; q.user = null; q.correct = null; q.topics = [];
+    const ex = issues.filter(x => x.qi === qi)[0];
+    if (ex) ex.reason = reason + ' ' + ex.reason; else issues.push({ qi, reason });
+  });
+}
+
 export function digestPage(exam, raw, pageIdx, allowed) {
   const asm = { ti: exam.asm.ti, lastNo: exam.asm.lastNo };
   const forced = (exam.pageTest || {})[pageIdx];
   const seen = new Set((exam.questions || []).map(q => q.t + ':' + q.no));
-  const questions = [], issues = [];
+  const questions = [], issues = [], meta = [];
   (raw.questions || []).forEach(rq => {
     const no = rq.no;
     let t;
@@ -121,8 +166,10 @@ export function digestPage(exam, raw, pageIdx, allowed) {
     if (!forced) asm.lastNo = no;
     if (d) seen.add(t + ':' + no);
     questions.push(q);
+    meta.push({ qi: questions.length - 1, box: q.box, tick: !!rq.tick, tbox: tickBox(rq.tick_box) });
     if (reason) issues.push({ qi: questions.length - 1, reason });
   });
+  checkTicks(questions, issues, meta);
   return { questions, issues, asm };
 }
 

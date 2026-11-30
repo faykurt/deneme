@@ -55,7 +55,7 @@ Renk uyarısı: Pembe, kırmızı ve turuncu fotoğrafta birbirine çok benzeyeb
 Raporlayacağın işaretler:
 1. user_choices: Öğrencinin KURŞUN KALEMLE (gri) yuvarlak içine aldığı şıkların harfleri. Çoğu zaman bir tanedir. Yuvarlak (oval) eğri ya da kaymış çizilmiş olabilir; yuvarlağın İÇİNE ALDIĞI şık seçilmiş şıktır, yanına taşan ya da yakınında kalan başka şık seçilmiş sayılmaz. Hiçbir şık gri yuvarlak içinde değilse boş liste yaz.
 2. red_choices: Gri OLMAYAN bir kalemle (kırmızı, pembe, turuncu, mavi vb.) yuvarlak içine alınmış ya da çizgiyle işaretlenmiş şıkların harfleri (doğru şık işareti). Tikin ucundaki ilmek ya da kıvrım bir şıkkın yanında kalıyorsa onu da buraya yaz ve note alanına "tik ilmeği olabilir" diye belirt. Hiçbiri yoksa boş liste.
-3. tick: Soruda tik (V ya da onay işareti) varsa true. Tik bazen büyük çizilip sorunun üzerine yayılır; hangi soruya ait olduğunu konumundan anla (sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir). Tik bazen soluk pembe olabilir, dikkatli bak.
+3. tick ve tick_box: Soruya ait tik (V ya da onay işareti) varsa tick=true yaz ve tikin tamamını saran kutuyu tick_box olarak [sol, üst, sağ, alt] biçiminde, görselin genişlik ve yüksekliğine oranla 0 ile 1 arasında yaz. Tik yoksa tick=false, tick_box boş liste. Tik soru numarasının yanında olmak zorunda DEĞİLDİR: sorunun alanında (numarasından son şıkkına kadar) ya da hemen çevresinde, soru metninin ya da şıkların üzerinde herhangi bir yerde, çoğu zaman büyük ve belirgin çizilmiş olabilir. Tik hangi sorunun alanını en çok kaplıyorsa o soruya aittir. Sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir. Bir tikin hangi soruya ait olduğunu anlayamıyorsan unclear=true yaz ve note alanına nedenini yaz. Aynı tiki iki soruya birden yazma. Tik bazen soluk pembe olabilir, dikkatli bak.
 4. unclear: İşaretleri okuyamıyorsan ya da emin değilsen true (nedenini note alanına yaz). Tahmin etme.
 
 Yok say (rapora YAZMA):
@@ -87,10 +87,11 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['no', 'tick', 'user_choices', 'red_choices', 'unclear', 'topics', 'box', 'note'],
+        required: ['no', 'tick', 'user_choices', 'red_choices', 'tick_box', 'unclear', 'topics', 'box', 'note'],
         properties: {
           no: { type: 'integer' },
           tick: { type: 'boolean' },
+          tick_box: { type: 'array', items: { type: 'number' } },
           user_choices: LETTERS,
           red_choices: LETTERS,
           unclear: { type: 'boolean' },
