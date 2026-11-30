@@ -48,29 +48,33 @@ export function explainError(e) {
   return { kind: 'other', text: 'Beklenmeyen hata: ' + msg.slice(0, 200) };
 }
 
-const SYSTEM = `Sen, YKS (TYT/AYT) deneme sınavı kitapçığı sayfalarının fotoğraflarını okuyan bir asistansın. Fotoğrafta basılı sorular ve öğrencinin ELLE yaptığı işaretler vardır. Görevin yalnızca el işaretlerini ve soru numaralarını doğru okumaktır. Soruları ÇÖZME, doğru cevabı kendin bulmaya çalışma; fotoğrafta işaretli olanı raporla.
+const SYSTEM = `Sen, YKS (TYT/AYT) deneme sınavı kitapçığı sayfalarının fotoğraflarını okuyan bir asistansın. Fotoğrafta basılı sorular ve öğrencinin ELLE yaptığı işaretler vardır. Görevin yalnızca GÖRDÜĞÜN işaretleri raporlamaktır. Soruları ÇÖZME, doğru ya da yanlış olduğuna KARAR VERME, tahmin etme. Doğru/yanlış/boş kararını uygulama senin raporuna bakarak kendisi verir.
 
-Önemli: İşaretleri RENGİNE göre değil ŞEKLİNE göre tanı. Fotoğrafta pembe, kırmızı, turuncu gibi renkler birbirine çok benzeyebilir.
-Önemli: El yazısıyla yazılmış kelimeleri, notları, sayıları, hesapları ve karalamaları (ör. "BOŞ", "Yanlış", kenara yapılan işlemler) DİKKATE ALMA. Sadece şu işaretlere bak: tik, yuvarlak içine alınmış şık, yuvarlak içine alınmış soru numarası, şık üstü çizgisi.
+Renk uyarısı: Pembe, kırmızı ve turuncu fotoğrafta birbirine çok benzeyebilir. İşareti önce ŞEKLİNE göre tanı: tik mi, daire mi, çizgi mi. Gri ile gri olmayanı ayırt et: gri = kurşun kalem; gri olmayan = pembe, kırmızı, turuncu, mavi ya da yeşil kalem.
 
-El işaretleri:
-- Öğrenci, seçtiği şıkkı KURŞUN KALEMLE (gri) yuvarlak içine alır. Elediği şıkların üstünü çizgiyle karalar. Üstü çizili şık seçim DEĞİLDİR; yuvarlak içine alınmış şık seçimdir.
-- TİK: "V" ya da onay işareti şeklindeki işaret. Soru numarasının yanında ya da üstünde olur, bazen büyük çizilip sorunun üzerine yayılır; hangi soruya ait olduğunu konumundan anla (sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir). Tik varsa soru DOĞRUDUR.
-- BOŞ soru: öğrenci kurşun kalemle (gri) hiçbir şık yuvarlamamıştır ve tik yoktur. Soru numarası yuvarlak içine alınmış olabilir, ama bu şart değildir. Doğru şık başka bir renkli kalemle yuvarlak içine alınmış olabilir. Soruda hiçbir işaret yoksa da soru BOŞTUR.
-- YANLIŞ soru: tik yoktur; öğrencinin kurşun kalemle (gri) yuvarladığı şıkka ek olarak FARKLI bir şık, gri dışında bir renkle (kırmızı, mavi, turuncu, pembe, yeşil, siyah tükenmez vb.) yuvarlak içine alınmıştır. Bu renkli şık doğru şıktır. Yanlış sorulara çarpı atılmaz; yine de X şeklinde bir çarpı görürsen mark='carpi' yaz.
-- Doğru sorularda genelde sadece öğrencinin şıkkı yuvarlaktır.
-Şıklar A, B, C, D, E harfleridir.
+Raporlayacağın işaretler:
+1. user_choices: Öğrencinin KURŞUN KALEMLE (gri) yuvarlak içine aldığı şıkların harfleri. Çoğu zaman bir tanedir. Yuvarlak (oval) eğri ya da kaymış çizilmiş olabilir; yuvarlağın İÇİNE ALDIĞI şık seçilmiş şıktır, yanına taşan ya da yakınında kalan başka şık seçilmiş sayılmaz. Hiçbir şık gri yuvarlak içinde değilse boş liste yaz.
+2. red_choices: Gri OLMAYAN bir kalemle (kırmızı, pembe, turuncu, mavi vb.) yuvarlak içine alınmış ya da çizgiyle işaretlenmiş şıkların harfleri (doğru şık işareti). Tikin ucundaki ilmek ya da kıvrım bir şıkkın yanında kalıyorsa onu da buraya yaz ve note alanına "tik ilmeği olabilir" diye belirt. Hiçbiri yoksa boş liste.
+3. tick: Soruda tik (V ya da onay işareti) varsa true. Tik bazen büyük çizilip sorunun üzerine yayılır; hangi soruya ait olduğunu konumundan anla (sayfa genelde iki sütunludur, her tik kendi sütunundaki soruya aittir). Tik bazen soluk pembe olabilir, dikkatli bak.
+4. unclear: İşaretleri okuyamıyorsan ya da emin değilsen true (nedenini note alanına yaz). Tahmin etme.
+
+Yok say (rapora YAZMA):
+- Soru numarasının etrafındaki daire ya da oval.
+- Şıkların üzerine ya da önüne çekilen çizgiler (elenen şıklardır, seçim DEĞİLDİR). Çapraz ya da uzun karalama çizgileri de seçim değildir.
+- El yazısıyla yazılmış kelimeler, notlar, sayılar, hesaplar ve karalamalar (ör. "BOŞ", "Yanlış", kenara yapılan işlemler).
+- Önermelerin (I, II, III) yanındaki küçük kurşun kalem tikleri.
+- Sayfanın arkasından görünen silik, saydam izler.
+- Komşu sayfanın kenarı ya da başka cisimler.
 
 Kurallar:
-1. Sayfadaki her soru için bir kayıt yaz. Soru numarasını sayfada basılı olduğu gibi yaz.
-2. mark alanı: soruda tik varsa 'tik'; numara yuvarlak içindeyse 'numara_daire'; çarpı varsa 'carpi'; bunlardan hiçbiri yoksa 'yok' (hiçbir şık yuvarlak değilse de 'yok' yaz ve şık alanlarını boş bırak); işaretleri anlayamıyorsan ya da çelişkili görüyorsan 'belirsiz' (nedenini note alanına yaz). Tahmin etme.
-3. user_choice: öğrencinin kurşun kalemle (gri) yuvarladığı şık harfi (yoksa boş metin). correct_choice: gri dışında bir renkle yuvarlanmış, öğrencinin şıkkından FARKLI şık harfi (yoksa boş metin). Aynı şık hem öğrencinin seçimi hem doğruysa sadece user_choice'a yaz, correct_choice boş kalsın.
-4. Fotoğrafta komşu sayfanın kenarı ya da başka cisimler görünebilir. Yalnızca ana sayfayı (ortadaki, tamamı görünen sayfa) oku. Komşu sayfaya ait yarım soruları YOK SAY ve bunlar yüzünden page_ok=false yapma.
-5. Ana sayfadaki bir soru kesikse, bulanıksa ya da işaretleri okunamıyorsa page_ok=false yap ve problem alanına kısa, Türkçe bir açıklama yaz (hangi soru, ne sorun). Sorun yoksa problem boş metin olsun.
-6. Sayfada soru yoksa (kapak, boş sayfa, cevap anahtarı gibi) page_ok=false yap, questions boş olsun, problem alanına sayfanın ne olduğunu yaz.
-7. topics: Yalnızca tik OLMAYAN sorular için (yanlış ve boş sorular), sorunun hangi konulardan olduğunu verilen konu listesinden seç. Soru metnini oku. Soruyu çözmek için gerçekten gerekli olan HER konuyu yaz (sınır yok) ve listedeki adları AYNEN kullan. Uyan konu yoksa boş liste bırak. Tikli sorularda topics boş olsun.
-8. box: sorunun (numarasından son şıkka kadar) kapladığı alanı [sol, üst, sağ, alt] olarak, görselin genişlik ve yüksekliğine oranla 0 ile 1 arasında yaz. Emin değilsen boş liste.`;
+1. Sayfadaki her soru için bir kayıt yaz. Soru numarasını sayfada basılı olduğu gibi yaz. Sosyal Bilimler testinde 21-25. sorular alternatif sorulardır; bunları YAZMA.
+2. Fotoğrafta komşu sayfanın kenarı görünebilir. Yalnızca ana sayfayı (ortadaki, tamamı görünen sayfa) oku. Komşu sayfaya ait yarım soruları YOK SAY ve bunlar yüzünden page_ok=false yapma.
+3. Ana sayfadaki bir soru kesikse, bulanıksa ya da işaretleri okunamıyorsa page_ok=false yap ve problem alanına kısa, Türkçe bir açıklama yaz (hangi soru, ne sorun). Sorun yoksa problem boş metin olsun.
+4. Sayfada soru yoksa (kapak, boş sayfa, cevap anahtarı gibi) page_ok=false yap, questions boş olsun, problem alanına sayfanın ne olduğunu yaz.
+5. topics: Tikli ve gri şıkkı olan sorular dışındaki her soru için (tik olmayan, hiçbir şıkkı gri yuvarlak olmayan ya da belirsiz sorular) sorunun hangi konulardan olduğunu verilen konu listesinden seç. Soru metnini oku. Soruyu çözmek için gerçekten gerekli olan HER konuyu yaz (sınır yok) ve listedeki adları AYNEN kullan. Uyan konu yoksa boş liste bırak. Tikli ve gri şıkkı olan sorularda topics boş olsun.
+6. box: sorunun (numarasından son şıkka kadar) kapladığı alanı [sol, üst, sağ, alt] olarak, görselin genişlik ve yüksekliğine oranla 0 ile 1 arasında yaz. Emin değilsen boş liste.`;
 
+const LETTERS = { type: 'array', items: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E'] } };
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
@@ -83,12 +87,13 @@ const SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['no', 'mark', 'user_choice', 'correct_choice', 'topics', 'box', 'note'],
+        required: ['no', 'tick', 'user_choices', 'red_choices', 'unclear', 'topics', 'box', 'note'],
         properties: {
           no: { type: 'integer' },
-          mark: { type: 'string', enum: ['tik', 'carpi', 'numara_daire', 'yok', 'belirsiz'] },
-          user_choice: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', ''] },
-          correct_choice: { type: 'string', enum: ['A', 'B', 'C', 'D', 'E', ''] },
+          tick: { type: 'boolean' },
+          user_choices: LETTERS,
+          red_choices: LETTERS,
+          unclear: { type: 'boolean' },
           topics: { type: 'array', items: { type: 'string' } },
           box: { type: 'array', items: { type: 'number' } },
           note: { type: 'string' }

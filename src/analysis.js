@@ -66,31 +66,32 @@ export function contextFor(exam, i, topics) {
 }
 
 /* ---------- sayfa sonucunu sorulara çevirme ---------- */
-function applyMark(q, rq) {
-  const u = rq.user_choice || '', c = rq.correct_choice || '';
-  switch (rq.mark) {
-    case 'tik':
-      if (!u) return 'Tik var ama işaretlediğin şık okunamadı.';
-      if (c && c !== u) return 'Tik var ama farklı bir şık da yuvarlak içinde görünüyor.';
-      q.st = 'D'; q.user = u; q.correct = u; return null;
-    case 'numara_daire':
-      if (u) return 'Soru numarası yuvarlak ama bir şık da işaretli görünüyor.';
-      q.st = 'B'; q.correct = c || null; return null;
-    case 'carpi':
-      if (u && c && u !== c) { q.st = 'Y'; q.user = u; q.correct = c; return null; }
-      return 'Çarpı var ama şıklar okunamadı ya da aynı görünüyor.';
-    case 'yok':
-      // Tik yok.
-      // Gri (kurşun kalem) şıktan başka, farklı renkte bir şık yuvarlaksa: yanlış.
-      if (u && c && u !== c) { q.st = 'Y'; q.user = u; q.correct = c; return null; }
-      if (u && c && u === c) return 'Senin şıkkın ile doğru şık aynı görünüyor.';
-      // Gri şık var ama başka renkli şık yok: emin olunamaz, sor.
-      if (u && !c) return 'Tik yok ve farklı renkte bir doğru şık görünmüyor.';
-      // Gri şık yok: hiçbir şey işaretlenmemiş (ya da sadece doğru şık yuvarlak) -> boş.
-      q.st = 'B'; q.correct = c || null; return null;
-    default:
-      return rq.note ? 'Emin olunamadı: ' + rq.note : 'İşaret okunamadı.';
+const uniq = a => (a || []).filter((x, i, l) => x && l.indexOf(x) === i);
+
+// Eski kayıtlar (mark/user_choice/correct_choice biçimi) için dönüştürücü.
+function norm(rq) {
+  if (Array.isArray(rq.user_choices)) {
+    return { tick: !!rq.tick, grays: uniq(rq.user_choices), reds: uniq(rq.red_choices), unclear: !!rq.unclear, note: rq.note || '' };
   }
+  return { tick: rq.mark === 'tik', grays: uniq([rq.user_choice]), reds: uniq([rq.correct_choice]), unclear: rq.mark === 'belirsiz', note: rq.note || '' };
+}
+
+// Karar tablosu. Şüphe durumunda tahmin yok: sebep metni döner, soru sana sorulur.
+function applyMark(q, rq) {
+  const r = norm(rq);
+  const g = r.grays, c = r.reds;
+  if (r.unclear) return r.note ? 'Emin olunamadı: ' + r.note : 'İşaret okunamadı.';
+  if (g.length > 1) return 'Birden fazla şık işaretli görünüyor (' + g.join(', ') + ').';
+  // Hiçbir şık gri işaretli değil -> boş (tik, numara dairesi, çizgi olsa bile).
+  if (!g.length) { q.st = 'B'; q.correct = c.length === 1 ? c[0] : null; return null; }
+  const u = g[0];
+  if (r.tick) {
+    if (c.length) return 'Tik var ama kırmızı bir işaret de görünüyor (' + c.join(', ') + '). Hangisi doğru?';
+    q.st = 'D'; q.user = u; q.correct = u; return null;
+  }
+  if (!c.length) return 'Bir şık işaretli (' + u + ') ama tik de, doğru şık işareti de yok.';
+  if (c.length === 1 && c[0] !== u) { q.st = 'Y'; q.user = u; q.correct = c[0]; return null; }
+  return 'Senin şıkkın ile doğru şık işareti çelişiyor (' + u + ' / ' + c.join(', ') + ').';
 }
 
 export function digestPage(exam, raw, pageIdx, allowed) {
@@ -107,6 +108,7 @@ export function digestPage(exam, raw, pageIdx, allowed) {
         (no <= 5 || asm.lastNo >= testMax(exam.type, exam.order[asm.ti]) - 5)) { asm.ti++; asm.lastNo = 0; }
       t = exam.order[asm.ti];
     }
+    if (exam.type === 'TYT' && t === 'sos' && no >= 21 && no <= 25) { asm.lastNo = no; return; } // alternatif Felsefe soruları: sayılmaz
     const d = dersOf(exam.type, t, no);
     const q = { t, no, d, st: 'U', user: null, correct: null, topics: [], page: pageIdx, box: validBox(rq.box) };
     let reason = null;
