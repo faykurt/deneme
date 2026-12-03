@@ -4,6 +4,7 @@ import 'package:aklimda/kategori_gorunum.dart';
 import 'package:aklimda/market/market_listesi.dart';
 import 'package:aklimda/tarif/tarif_modeli.dart';
 import 'package:aklimda/veri/depo.dart';
+import 'package:aklimda/ekranlar/market.dart';
 import 'package:aklimda/ekranlar/notlar_ekrani.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -145,5 +146,16 @@ void main() {
     await t.pump();
     expect(find.byIcon(Icons.cake_outlined), findsOneWidget);
     expect(find.byIcon(Icons.soup_kitchen_outlined), findsOneWidget);
+  });
+
+  testWidgets('Ana sayfadaki market kartı bekleyen tüm maddeleri tam yazar (kısaltmaz)', (t) async {
+    final l = MarketListesi.instance;
+    await t.runAsync(() => l.cokEkle(['süt', 'ekmek', 'yumurta', 'peynir', 'zeytin', 'domates', 'salatalık']));
+    await t.pumpWidget(const MaterialApp(home: Scaffold(body: SingleChildScrollView(child: MarketKarti()))));
+    await t.pump();
+    for (final m in ['süt', 'ekmek', 'yumurta', 'peynir', 'zeytin', 'domates', 'salatalık']) {
+      expect(find.text('• $m'), findsOneWidget, reason: m);
+    }
+    expect(find.textContaining('madde daha'), findsNothing);
   });
 }

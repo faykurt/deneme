@@ -218,17 +218,17 @@ void main() {
     expect(depo.notlar.firstWhere((x) => x.id == n.id).aiDisi, isTrue);
   });
 
-  testWidgets('Ana sayfada Not / Liste anahtarı yoktur; alana dokununca yazı penceresi açılır', (tester) async {
+  testWidgets('Ana sayfada yazı alanı yok; selamın yanındaki balona dokununca yazı penceresi açılır', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     SharedPreferences.setMockInitialValues({});
     await tester.pumpWidget(MaterialApp(navigatorKey: navigatorKey, home: const AnaSayfa()));
     await tester.pump();
-    expect(find.text('Aklında ne var?'), findsOneWidget);
+    expect(find.text('Aklında ne var?'), findsNothing); // alan kalktı, balona dokunulur
     expect(find.text('Liste'), findsNothing);
     expect(find.text('Sesli'), findsNothing);
-    await tester.tap(find.text('Aklında ne var?'));
+    await tester.tap(find.byTooltip('Not al'));
     await tester.pumpAndSettle();
     expect(find.text('Liste'), findsNothing);
     expect(find.text('Aklında ne var?'), findsWidgets); // yazı kutusunun ipucu

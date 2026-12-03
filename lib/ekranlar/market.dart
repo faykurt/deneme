@@ -16,7 +16,7 @@ class MarketKarti extends StatelessWidget {
       builder: (context, _) {
         final liste = MarketListesi.instance;
         final bekleyen = liste.maddeler.where((m) => !m.alindi).toList();
-        final onizleme = bekleyen.take(4).toList();
+        final onizleme = bekleyen; // hepsi yazılır, kısaltma yok
         return Padding(
           padding: const EdgeInsets.only(top: 14),
           child: Material(

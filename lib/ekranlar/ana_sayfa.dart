@@ -62,43 +62,33 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
-              child: Text(_selam,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Caveat',
-                    fontVariations: const [FontVariation('wght', 700)],
-                    fontSize: 44,
-                    height: 1.0,
-                    color: _koyuZemin ? const Color(0xFFFFF4E0) : const Color(0xFF2B1F18),
-                    shadows: _koyuZemin
-                        ? const [Shadow(color: Color(0x99000000), blurRadius: 8)]
-                        : const [Shadow(color: Color(0x88FFFFFF), blurRadius: 10)],
-                  )),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
-              decoration: BoxDecoration(
-                color: Renk.kart.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(28),
-                border: Border.all(color: Renk.vurgu.withValues(alpha: 0.5)),
-              ),
-              child: Row(children: [
+              child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
                 Expanded(
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(22),
+                  child: Text(_selam,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Caveat',
+                        fontVariations: const [FontVariation('wght', 700)],
+                        fontSize: 44,
+                        height: 1.0,
+                        color: _koyuZemin ? const Color(0xFFFFF4E0) : const Color(0xFF2B1F18),
+                        shadows: _koyuZemin
+                            ? const [Shadow(color: Color(0x99000000), blurRadius: 8)]
+                            : const [Shadow(color: Color(0x88FFFFFF), blurRadius: 10)],
+                      )),
+                ),
+                const SizedBox(width: 10),
+                // Uygulama simgesindeki düşünce balonu: dokununca yeni not açılır.
+                Tooltip(
+                  message: 'Not al',
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
                     onTap: _ac,
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-                      child: Row(children: [
-                        Icon(Icons.edit_note, color: Renk.vurgu),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text('Aklında ne var?',
-                              style: TextStyle(fontSize: 16, color: Renk.yazi.withValues(alpha: 0.7))),
-                        ),
-                      ]),
+                      padding: const EdgeInsets.all(4),
+                      child: Image.asset('assets/gorsel/balon.png',
+                          width: 62, filterQuality: FilterQuality.none, semanticLabel: 'Not al'),
                     ),
                   ),
                 ),

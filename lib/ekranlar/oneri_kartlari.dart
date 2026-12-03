@@ -6,6 +6,7 @@ import '../oneri/oneri_deposu.dart';
 import '../ortak.dart';
 import '../veri/depo.dart';
 import '../veri/modeller.dart';
+import '../oneri/oneri_modeller.dart';
 import 'takvime_ekle.dart';
 
 /// Ana sayfadaki öneri kartları, hafta sonu planı ve "Şu an ne yapabilirim?" düğmesi.
@@ -31,7 +32,7 @@ class OneriKartlari extends StatelessWidget {
                   const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
               ]),
             ),
-            for (final o in liste) _OneriKarti(not: o.not, neden: o.oneri.neden),
+            _OneriYigini(oneriler: liste),
           ],
           if (oneri.acik && AiAyarlar.instance.anahtarVar && liste.isEmpty && !oneri.yenileniyor && oneri.adaylar(DateTime.now()).isEmpty)
             Padding(
@@ -90,7 +91,7 @@ class _Baslik extends StatelessWidget {
 class _OneriKarti extends StatelessWidget {
   final Not not;
   final String neden;
-  const _OneriKarti({required this.not, required this.neden});
+  const _OneriKarti({super.key, required this.not, required this.neden});
 
   Future<void> _yaptim(BuildContext context) async {
     final o = OneriDeposu.instance;
@@ -102,10 +103,10 @@ class _OneriKarti extends StatelessWidget {
     final secim = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: const Text('Tamamen bitti mi?'),
+        title: const Text('Tekrar hatırlatayım mı?'),
         children: [
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'tam'), child: const Text('Tamamen bitti, arşive git')),
-          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'bugun'), child: const Text('Bugünlük yaptım, sonra yine öner')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'bugun'), child: const Text('Evet, yarın yine öner')),
+          SimpleDialogOption(onPressed: () => Navigator.pop(ctx, 'tam'), child: const Text('Hayır, tamamen bitti (arşive taşı)')),
           SimpleDialogOption(onPressed: () => Navigator.pop(ctx), child: const Text('Vazgeç')),
         ],
       ),
@@ -136,18 +137,40 @@ class _OneriKarti extends StatelessWidget {
     final yazi = Theme.of(context).textTheme;
     final sonrakiAdim = not.adimlar.where((a) => !a.yapildi).firstOrNull;
     return Card(
-      margin: const EdgeInsets.only(top: 8),
+      margin: EdgeInsets.zero,
       elevation: 0,
       color: Renk.kart.withValues(alpha: 0.95),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Renk.vurgu.withValues(alpha: 0.4))),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 8, 6),
+        padding: const EdgeInsets.fromLTRB(14, 0, 4, 12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          InkWell(
-            onTap: () => notuAc(context, not),
-            child: Text(not.gorunenBaslik, maxLines: 2, overflow: TextOverflow.ellipsis,
-                style: yazi.titleSmall?.copyWith(color: Renk.yazi, fontWeight: FontWeight.w600)),
-          ),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: InkWell(
+                  onTap: () => notuAc(context, not),
+                  child: Text(not.gorunenBaslik, maxLines: 2, overflow: TextOverflow.ellipsis,
+                      style: yazi.titleSmall?.copyWith(color: Renk.yazi, fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ),
+            PopupMenuButton<String>(
+              tooltip: 'Daha fazla',
+              icon: Icon(Icons.more_vert, color: Renk.yazi.withValues(alpha: 0.7)),
+              onSelected: (v) {
+                if (v == 'yaptim') {
+                  _yaptim(context);
+                } else if (v == 'sil') {
+                  _sil();
+                }
+              },
+              itemBuilder: (_) => [
+                const PopupMenuItem(value: 'yaptim', child: Text('Çoktan yaptım')),
+                PopupMenuItem(value: 'sil', child: Text('Sil', style: TextStyle(color: Renk.hata))),
+              ],
+            ),
+          ]),
           if (sonrakiAdim != null)
             Padding(
               padding: const EdgeInsets.only(top: 2),
@@ -155,23 +178,140 @@ class _OneriKarti extends StatelessWidget {
             ),
           const SizedBox(height: 2),
           Text(neden, style: yazi.bodySmall?.copyWith(color: Renk.yazi.withValues(alpha: 0.8))),
-          Wrap(spacing: 0, children: [
-            TextButton.icon(onPressed: () => _yaptim(context), icon: const Icon(Icons.check, size: 18), label: const Text('Yaptım')),
-            TextButton.icon(
-                onPressed: () async {
-                  await OneriDeposu.instance.yarinaBirak(not);
-                  mesajGoster('Yarın yine önereceğim.');
-                },
-                icon: const Icon(Icons.schedule, size: 18),
-                label: const Text('Sonra hatırlat')),
-            TextButton.icon(onPressed: () => takvimeEkle(context, not), icon: const Icon(Icons.event_available, size: 18), label: const Text('Takvime ekle')),
-            TextButton.icon(
-                onPressed: _sil,
-                icon: Icon(Icons.delete_outline, size: 18, color: Renk.hata),
-                label: Text('Sil', style: TextStyle(color: Renk.hata))),
-          ]),
         ]),
       ),
+    );
+  }
+}
+
+/// Öneriler üst üste: üstteki kart sağa kaydırılınca ilk uygun zamana takvime eklenir,
+/// sola kaydırılınca sonra hatırlatılır. Üç noktadan "Çoktan yaptım" ve "Sil".
+class _OneriYigini extends StatefulWidget {
+  final List<({Not not, Oneri oneri})> oneriler;
+  const _OneriYigini({required this.oneriler});
+
+  @override
+  State<_OneriYigini> createState() => _OneriYiginiState();
+}
+
+class _OneriYiginiState extends State<_OneriYigini> {
+  double _dx = 0;
+  bool _suruyor = false;
+  bool _isliyor = false;
+
+  static const _esik = 110.0;
+
+  Future<void> _birak(double genislik) async {
+    if (_isliyor) return;
+    final o = widget.oneriler.first;
+    if (_dx.abs() < _esik) {
+      setState(() {
+        _suruyor = false;
+        _dx = 0;
+      });
+      return;
+    }
+    final saga = _dx > 0;
+    _isliyor = true;
+    setState(() {
+      _suruyor = false;
+      _dx = saga ? genislik : -genislik;
+    });
+    await Future.delayed(const Duration(milliseconds: 180));
+    final deposu = OneriDeposu.instance;
+    final not = o.not;
+    if (!mounted) return;
+    if (saga) {
+      final eklendi = await takvimeHizliEkle(
+        context,
+        not,
+        geriAl: () => deposu.ertelemeyiGeriAl(not, ertelemeSay: false),
+      );
+      if (eklendi) await deposu.yarinaBirak(not, ertelemeSay: false);
+    } else {
+      await deposu.yarinaBirak(not);
+      mesajGoster('Sonra hatırlatacağım.', eylem: 'Geri al', eylemFn: () => deposu.ertelemeyiGeriAl(not));
+    }
+    if (mounted) {
+      setState(() {
+        _dx = 0;
+        _isliyor = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final liste = widget.oneriler;
+    if (liste.isEmpty) return const SizedBox.shrink();
+    final ust = liste.first;
+    final genislik = MediaQuery.of(context).size.width;
+    final ilerleme = (_dx.abs() / _esik).clamp(0.0, 1.0);
+    final saga = _dx > 0;
+    Widget alt(double yatay, double yukseklik, double bosluk) => Positioned(
+          left: yatay,
+          right: yatay,
+          bottom: bosluk,
+          height: yukseklik,
+          child: Container(
+            decoration: BoxDecoration(
+              color: Renk.kart.withValues(alpha: 0.85),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: Renk.vurgu.withValues(alpha: 0.25)),
+            ),
+          ),
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Stack(children: [
+        if (liste.length > 2) alt(20, 40, 0),
+        if (liste.length > 1) alt(10, 44, 8),
+        Padding(
+          padding: EdgeInsets.only(bottom: liste.length > 2 ? 16 : (liste.length > 1 ? 8 : 0)),
+          child: Stack(children: [
+            if (_dx != 0)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: (saga ? Renk.vurgu : const Color(0xFFD9A441)).withValues(alpha: 0.25 + 0.5 * ilerleme),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  alignment: saga ? Alignment.centerLeft : Alignment.centerRight,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  child: Opacity(
+                    opacity: ilerleme,
+                    child: Icon(saga ? Icons.edit_calendar_outlined : Icons.schedule, size: 34, color: Renk.yazi),
+                  ),
+                ),
+              ),
+            GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onHorizontalDragStart: (_) => setState(() => _suruyor = true),
+              onHorizontalDragUpdate: (d) => setState(() => _dx += d.delta.dx),
+              onHorizontalDragEnd: (_) => _birak(genislik),
+              onHorizontalDragCancel: () => setState(() {
+                _suruyor = false;
+                _dx = 0;
+              }),
+              child: AnimatedContainer(
+                duration: _suruyor ? Duration.zero : const Duration(milliseconds: 180),
+                curve: Curves.easeOut,
+                transform: Matrix4.translationValues(_dx, 0, 0)..rotateZ(_dx / genislik * 0.12),
+                transformAlignment: Alignment.bottomCenter,
+                child: _OneriKarti(key: ValueKey(ust.not.id), not: ust.not, neden: ust.oneri.neden),
+              ),
+            ),
+          ]),
+        ),
+        if (liste.length > 1)
+          Positioned(
+            right: 12,
+            top: 6,
+            child: IgnorePointer(
+              child: Text('1/${liste.length}', style: TextStyle(fontSize: 11, color: Renk.yazi.withValues(alpha: 0.5))),
+            ),
+          ),
+      ]),
     );
   }
 }

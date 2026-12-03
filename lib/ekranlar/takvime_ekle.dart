@@ -91,12 +91,18 @@ Future<void> _kendimSec(Not not) async {
   mesajGoster('Takvime eklendi: ${zamanMetni(sonuc.baslangic)}');
 }
 
-Future<void> _otomatikEkle(BuildContext context, Not not) async {
+/// Kaydırma ile ekleme: sormadan ilk uygun zamana ekler. Mesajdaki "Geri al" etkinliği siler ve [geriAl]'ı çağırır.
+Future<bool> takvimeHizliEkle(BuildContext context, Not not, {Future<void> Function()? geriAl}) async {
+  if (!await _hazirMi(context) || !context.mounted) return false;
+  return _otomatikEkle(context, not, geriAl: geriAl);
+}
+
+Future<bool> _otomatikEkle(BuildContext context, Not not, {Future<void> Function()? geriAl}) async {
   final depo = TakvimDeposu.instance;
   final ayar = TakvimAyarlari.instance;
   if (!ayar.kurallar.uykuTanimli) {
     final ok = await uykuAyarlaDialogu(context);
-    if (!ok || !context.mounted) return;
+    if (!ok || !context.mounted) return false;
   }
   final isNotu = notIsMi(not);
   final sure = not.sureDk ?? 30;
@@ -106,7 +112,7 @@ Future<void> _otomatikEkle(BuildContext context, Not not) async {
       mesajGoster(isNotu
           ? 'İş notu için uygun yer bulamadım. Takvimde başlığında "${ayar.isKelimesi}" geçen bir etkinlik (iş bloğu) olmalı.'
           : 'Önümüzdeki 2 haftada uygun boş zaman bulamadım.');
-      return;
+      return false;
     }
     final bitis = zaman.add(Duration(minutes: sure <= 0 ? 30 : sure));
     final id = await depo.ekle(TEtkinlikTaslagi(
@@ -118,10 +124,21 @@ Future<void> _otomatikEkle(BuildContext context, Not not) async {
     await depo.notuBagla(not, id, zaman, bitis);
     mesajGoster(
       '${zamanMetni(zaman)} için eklendi',
-      eylem: 'Değiştir',
+      eylem: geriAl == null ? 'Değiştir' : 'Geri al',
       eylemFn: () async {
         final e = await depo.getir(id);
         if (e == null) return;
+        if (geriAl != null) {
+          try {
+            await depo.sil(e, Kapsam.hepsi);
+          } on TakvimHatasi catch (h) {
+            mesajGoster(h.mesaj);
+            return;
+          }
+          await depo.baglantiyiKaldir(not);
+          await geriAl();
+          return;
+        }
         final s = await etkinlikDuzenleAc(mevcut: e);
         if (s != null && !s.silindi) {
           await depo.notuBagla(not, id, s.baslangic, s.bitis);
@@ -131,8 +148,10 @@ Future<void> _otomatikEkle(BuildContext context, Not not) async {
       },
       saniye: 7,
     );
+    return true;
   } on TakvimHatasi catch (e) {
     mesajGoster(e.mesaj);
+    return false;
   }
 }
 

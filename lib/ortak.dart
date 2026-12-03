@@ -46,18 +46,25 @@ String tarihYazisi(int ms) {
   return DateFormat('d MMMM y', 'tr').format(t);
 }
 
-void mesajGoster(String metin, {String? eylem, VoidCallback? eylemFn, int saniye = 4}) {
+/// Alttaki kısa mesaj: 2 saniyede kaybolur ("Geri al" gibi bir düğmesi varsa 3 saniye), uygulamanın rengindedir.
+void mesajGoster(String metin, {String? eylem, VoidCallback? eylemFn, int saniye = 2}) {
   final ctx = navigatorKey.currentContext;
   if (ctx == null) return;
   ScaffoldMessenger.of(ctx)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(
-      content: Text(metin),
+      content: Text(metin, style: TextStyle(color: Renk.vurguUstu)),
+      backgroundColor: Renk.vurgu,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       // Yüzen bildirim: sesli not butonunu ve alt menüyü yerinden oynatmaz.
       behavior: SnackBarBehavior.floating,
+      // Düğmesi olan mesaj varsayılan olarak ekranda kalır; süre dolunca kapansın.
+      persist: false,
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      duration: Duration(seconds: saniye),
-      action: eylem == null ? null : SnackBarAction(label: eylem, onPressed: eylemFn ?? () {}),
+      duration: Duration(seconds: eylem == null ? (saniye < 2 ? saniye : 2) : 3),
+      action: eylem == null
+          ? null
+          : SnackBarAction(label: eylem, textColor: Renk.vurguUstu, onPressed: eylemFn ?? () {}),
     ));
 }
 

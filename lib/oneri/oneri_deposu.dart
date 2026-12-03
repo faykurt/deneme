@@ -290,6 +290,17 @@ class OneriDeposu extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// [yarinaBirak]'ı geri alır (yanlış kaydırma): not yine öneri olarak görünür.
+  Future<void> ertelemeyiGeriAl(Not not, {bool ertelemeSay = true}) async {
+    ertelenen.remove(not.id);
+    if (ertelemeSay && not.ertelemeSayisi > 0) {
+      not.ertelemeSayisi--;
+      await Depo.instance.notGuncelle(not, dokunma: false);
+    }
+    await _yaz();
+    notifyListeners();
+  }
+
   // ---- Bağlam metni (yapay zekaya giden)
 
   Future<String> baglamMetni(DateTime s, List<Not> aday, String? hedef) async {

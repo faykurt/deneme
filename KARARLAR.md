@@ -198,3 +198,9 @@ Her aşama sonunda kullanıcı telefonda dener. Kullanıcı "yap" demeden bir so
 
 ## Ayarlar gruplandı
 Ayarlar ana ekranı: yapay zeka anahtarı kartı + 6 grup (Görünüm ve ses, Yapay zeka, Öneriler ve bildirimler, Takvim, Notlar ve veriler, Hakkında). Her grup ayrı sayfada açılır.
+
+## Öneri yığını, mesajlar, ana sayfa
+- Öneriler üst üste kart yığını: sağa kaydır = sormadan ilk uygun zamana takvime ekle ve bugünlük gizle; sola kaydır = sonra hatırlat (eski davranış). İkisinde de "Geri al". Kartta üç nokta: "Çoktan yaptım" (tekrar hatırlatayım mı diye sorar) ve "Sil".
+- Alttaki mesajlar 2 sn (düğmeliler 3 sn) kalır, uygulama renginde; düğmeli mesajlar `persist: false` ile kendiliğinden kapanır.
+- Ana sayfada "Aklında ne var?" alanı kalktı; selamın yanındaki uygulama simgesindeki düşünce balonuna dokununca not açılır.
+- Market kartı bekleyen tüm maddeleri yazar.
