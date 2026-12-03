@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 import 'package:uuid/uuid.dart';
 
 import '../tarif/tarif_modeli.dart';
@@ -32,10 +33,16 @@ class Depo extends ChangeNotifier {
   List<Not> get onayBekleyenler => notlar.where((n) => !n.arsiv && n.onayBekliyor).toList();
 
   Future<void> ac() async {
-    final belgeler = await getApplicationDocumentsDirectory();
-    fotografKlasoru = Directory(p.join(belgeler.path, 'fotograflar'));
-    await fotografKlasoru.create(recursive: true);
-    veritabaniYolu = p.join(await getDatabasesPath(), 'aklimda.db');
+    if (kIsWeb) {
+      // Web demosu: veritabanı tarayıcının içinde (IndexedDB) durur; dosya/fotoğraf yok.
+      databaseFactory = databaseFactoryFfiWebNoWebWorker;
+      veritabaniYolu = 'aklimda.db';
+    } else {
+      final belgeler = await getApplicationDocumentsDirectory();
+      fotografKlasoru = Directory(p.join(belgeler.path, 'fotograflar'));
+      await fotografKlasoru.create(recursive: true);
+      veritabaniYolu = p.join(await getDatabasesPath(), 'aklimda.db');
+    }
     _db = await openDatabase(
       veritabaniYolu,
       version: _surum,
@@ -335,9 +342,11 @@ class Depo extends ChangeNotifier {
   Future<void> _silinenleriTemizle() async {
     final rows = await _db.rawQuery(
         'SELECT f.dosya FROM fotograflar f JOIN notlar n ON n.id = f.not_id WHERE n.silindi = 1');
-    for (final r in rows) {
-      final f = File(r['dosya'] as String);
-      if (await f.exists()) await f.delete();
+    if (!kIsWeb) {
+      for (final r in rows) {
+        final f = File(r['dosya'] as String);
+        if (await f.exists()) await f.delete();
+      }
     }
     await _db.delete('notlar', where: 'silindi = 1');
   }

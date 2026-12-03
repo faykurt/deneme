@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'dart:async';
 
 import 'package:home_widget/home_widget.dart';
@@ -48,6 +49,7 @@ class _IskeletState extends State<Iskelet> with WidgetsBindingObserver {
 
   /// Takvim iznini ve takvime bağlı notları (silinen/taşınan etkinlikler) günceller.
   Future<void> _takvimiYokla() async {
+    if (kIsWeb) return;
     final t = TakvimDeposu.instance;
     await t.baslat();
     await t.notlariSenkronla();
@@ -66,6 +68,7 @@ class _IskeletState extends State<Iskelet> with WidgetsBindingObserver {
   }
 
   void _disGirisleriDinle() {
+    if (kIsWeb) return; // web demosunda paylaş menüsü / widget yok
     // Paylaş menüsünden gelenler
     final paylasim = ReceiveSharingIntent.instance;
     paylasim.getInitialMedia().then((liste) {

@@ -36,6 +36,7 @@ class BildirimServisi {
   void Function(String payload)? dokunuldu;
 
   Future<void> baslat() async {
+    if (kIsWeb) return; // web demosunda bildirim yok
     try {
       tzdata.initializeTimeZones();
       tz.setLocalLocation(tz.getLocation('Europe/Istanbul'));

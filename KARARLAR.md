@@ -212,3 +212,8 @@ Ayarlar ana ekranı: yapay zeka anahtarı kartı + 6 grup (Görünüm ve ses, Ya
 - Ana sayfa sırası: kütüphane, öneriler + "Şu an ne yapabilirim?", market listesi.
 - Ayarlar: anahtar kartı üstten kalktı, yalnızca "Yapay zeka" grubunda.
 - Market kartı başlığı tam yazılır.
+
+## Web demosu (iPhone/test için)
+- Aynı kod, `kIsWeb` korumalarıyla; Android sürümü etkilenmez. Sqflite web'de `sqflite_common_ffi_web` ile çalışır.
+- Web'de yok/kısıtlı: takvim, bildirim, paylaş menüsü, widget, fotoğraf, bağlantıdan tarif; notlar yalnız o tarayıcıda saklanır. Yapay zekâ anahtarı girilmemeli.
+- Yayın: `.github/workflows/web.yml` → GitHub Pages (`/deneme/`). Push yalnız "Sürümü çıkart" denince.
