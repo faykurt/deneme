@@ -113,7 +113,7 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
   Future<void> _baglantiyiDene() async {
     final anahtar = AiAyarlar.instance.anahtar;
     if (anahtar == null || _deniyor) return;
-    setState(() => _deniyor = true);
+    _guncelle(() => _deniyor = true);
     try {
       await AiServisi.baglantiyiDene(anahtar);
       AiIsleyici.instance.hatayiTemizle();
@@ -130,14 +130,14 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
         ),
       );
     } finally {
-      if (mounted) setState(() => _deniyor = false);
+      if (mounted) _guncelle(() => _deniyor = false);
     }
   }
 
   /// Tüm notları ve fotoğrafları tek bir zip dosyasına koyup paylaşım menüsünü açar
   /// (Drive'a ya da telefona kaydetmek için).
   Future<void> _yedekAl() async {
-    setState(() => _yedekleniyor = true);
+    _guncelle(() => _yedekleniyor = true);
     try {
       final depo = Depo.instance;
       await depo.yedekIcinHazirla();
@@ -152,16 +152,46 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
     } catch (e) {
       mesajGoster('Yedek alınamadı: $e');
     } finally {
-      if (mounted) setState(() => _yedekleniyor = false);
+      if (mounted) _guncelle(() => _yedekleniyor = false);
     }
   }
 
+  final _tik = ValueNotifier<int>(0);
+
+  /// Alt sayfalar da yenilensin diye durum değişince sayacı artırır.
+  void _guncelle(VoidCallback f) {
+    setState(f);
+    _tik.value++;
+  }
+
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(backgroundColor: Renk.zemin, title: const Text('Ayarlar')),
-      body: ListView(
-        children: [
+  void dispose() {
+    _tik.dispose();
+    super.dispose();
+  }
+
+  Widget _grupSatiri(IconData ikon, String ad, String ozet, List<Widget> Function() icerik) {
+    return ListTile(
+      leading: Icon(ikon, color: Renk.vurgu),
+      title: Text(ad),
+      subtitle: Text(ozet),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Scaffold(
+            appBar: AppBar(backgroundColor: Renk.zemin, title: Text(ad)),
+            body: ListenableBuilder(
+              listenable: _tik,
+              builder: (context, _) => ListView(children: icerik()),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _gorunumSes() => [
           ListenableBuilder(
             listenable: Ses.instance,
             builder: (context, _) => SwitchListTile(
@@ -185,7 +215,9 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
               onChanged: (v) => TemaAyari.instance.ayarla(v),
             ),
           ),
-          const Divider(),
+  ];
+
+  List<Widget> _aiAyarlari() => [
           ListenableBuilder(
             listenable: Listenable.merge(
                 [AiAyarlar.instance, AiZamanlama.instance, AiHarcama.instance, AiIsleyici.instance, Depo.instance]),
@@ -255,7 +287,9 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
               ]);
             },
           ),
-          const Divider(),
+  ];
+
+  List<Widget> _oneriAyarlari() => [
           ListenableBuilder(
             listenable: OneriDeposu.instance,
             builder: (context, _) {
@@ -311,7 +345,9 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
               ]);
             },
           ),
-          const Divider(),
+  ];
+
+  List<Widget> _takvimAyarlari() => [
           ListenableBuilder(
             listenable: TakvimAyarlari.instance,
             builder: (context, _) {
@@ -357,13 +393,9 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
               ]);
             },
           ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.tips_and_updates_outlined),
-            title: const Text('Fikir kutusu'),
-            subtitle: const Text('Uygulama için aklına gelenleri yaz, bana gönder'),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FikirKutusuEkrani())),
-          ),
+  ];
+
+  List<Widget> _veriAyarlari() => [
           ListTile(
             leading: const Icon(Icons.folder_outlined),
             title: const Text('Kategorileri düzenle'),
@@ -378,12 +410,55 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
             subtitle: const Text('Tüm notları ve fotoğrafları tek dosyada Drive\'a ya da telefona kaydet'),
             onTap: _yedekleniyor ? null : _yedekAl,
           ),
-          const Divider(),
+  ];
+
+  List<Widget> _hakkinda() => [
+          ListTile(
+            leading: const Icon(Icons.tips_and_updates_outlined),
+            title: const Text('Fikir kutusu'),
+            subtitle: const Text('Uygulama için aklına gelenleri yaz, bana gönder'),
+            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const FikirKutusuEkrani())),
+          ),
           ListTile(
             leading: const Icon(Icons.info_outline),
             title: const Text('Sürüm'),
             subtitle: const Text(uygulamaSurumu),
           ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(backgroundColor: Renk.zemin, title: const Text('Ayarlar')),
+      body: ListView(
+        children: [
+          ListenableBuilder(
+            listenable: AiAyarlar.instance,
+            builder: (context, _) => Padding(
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              child: Card(
+                elevation: 0,
+                color: Renk.kart,
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: Renk.vurgu.withValues(alpha: 0.4))),
+                child: ListTile(
+                  leading: Icon(Icons.key, color: Renk.vurgu),
+                  title: const Text('Yapay zeka anahtarı'),
+                  subtitle: Text(AiAyarlar.instance.anahtarVar
+                      ? 'Kayıtlı (${AiAyarlar.instance.maskeli})'
+                      : 'Henüz eklenmedi. Yapay zeka özellikleri için gerekli.'),
+                  onTap: _anahtarDialogu,
+                ),
+              ),
+            ),
+          ),
+          _grupSatiri(Icons.palette_outlined, 'Görünüm ve ses', 'Koyu tema, ses efektleri', _gorunumSes),
+          _grupSatiri(Icons.auto_awesome, 'Yapay zeka', 'Anahtar, çalışma saatleri, harcama', _aiAyarlari),
+          _grupSatiri(Icons.notifications_outlined, 'Öneriler ve bildirimler', 'Öneriler, günlük bildirim sayısı', _oneriAyarlari),
+          _grupSatiri(Icons.calendar_month_outlined, 'Takvim', 'Takvimler, uyku saatleri, iş bloğu, izin günleri', _takvimAyarlari),
+          _grupSatiri(Icons.folder_outlined, 'Notlar ve veriler', 'Kategorileri düzenle, yedek al', _veriAyarlari),
+          _grupSatiri(Icons.info_outline, 'Hakkında', 'Fikir kutusu, sürüm', _hakkinda),
         ],
       ),
     );

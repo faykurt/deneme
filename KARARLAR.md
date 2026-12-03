@@ -195,3 +195,6 @@ Her aşama sonunda kullanıcı telefonda dener. Kullanıcı "yap" demeden bir so
 - Tarif düzenleme: yalnız resim, süre, kişi, kategori (menüden Düzenle). Kategori değişince tarif yeni bölüme taşınır.
 - Yemek bölümlerine özel ikonlar (Tatlılar, Çorbalar, Ana yemekler, Salatalar, Hamur işleri, Kahvaltılıklar, İçecekler, Diğer).
 - Fikir kutusuna "Konuş": ses yazıya çevrilir, fikir olarak kaydolur.
+
+## Ayarlar gruplandı
+Ayarlar ana ekranı: yapay zeka anahtarı kartı + 6 grup (Görünüm ve ses, Yapay zeka, Öneriler ve bildirimler, Takvim, Notlar ve veriler, Hakkında). Her grup ayrı sayfada açılır.

@@ -215,8 +215,30 @@ void main() {
     }
     await tester.pumpWidget(_sar(const AyarlarEkrani()));
     await tester.pump();
+    // Ana ekranda anahtar kartı ve altı grup var; ayrıntılar grupların içinde.
     expect(find.text('Yapay zeka anahtarı'), findsOneWidget);
     expect(find.textContaining('sk-ant'), findsOneWidget);
-    expect(find.text('Bağlantıyı dene'), findsOneWidget);
+    for (final g in ['Görünüm ve ses', 'Yapay zeka', 'Öneriler ve bildirimler', 'Takvim', 'Notlar ve veriler', 'Hakkında']) {
+      expect(find.text(g), findsOneWidget, reason: g);
+    }
+    expect(find.text('Bağlantıyı dene'), findsNothing);
+    final beklenen = {
+      'Görünüm ve ses': ['Ses efektleri', 'Koyu tema'],
+      'Yapay zeka': ['Bağlantıyı dene', 'Yapay zeka çalışma saatleri', 'Modeller'],
+      'Öneriler ve bildirimler': ['Öneriler', 'Günlük bildirim sayısı', 'Bildirimi dene'],
+      'Takvim': ['Görünen takvimler', 'Uyku saatleri', 'İzin günleri'],
+      'Notlar ve veriler': ['Kategorileri düzenle', 'Yedek al'],
+      'Hakkında': ['Fikir kutusu', 'Sürüm'],
+    };
+    for (final e in beklenen.entries) {
+      await tester.tap(find.text(e.key));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      for (final t in e.value) {
+        expect(find.text(t), findsOneWidget, reason: '${e.key} > $t');
+      }
+      await tester.pageBack();
+      await tester.pump(const Duration(milliseconds: 500));
+    }
   });
 }
