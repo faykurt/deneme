@@ -4,7 +4,9 @@ import 'package:aklimda/kategori_gorunum.dart';
 import 'package:aklimda/market/market_listesi.dart';
 import 'package:aklimda/tarif/tarif_modeli.dart';
 import 'package:aklimda/veri/depo.dart';
+import 'package:aklimda/ekranlar/notlar_ekrani.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:path_provider_platform_interface/path_provider_platform_interface.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -130,5 +132,18 @@ void main() {
     expect(g.fotograflar.first, isNot(eskiKapak));
     expect(File(eskiKapak).existsSync(), isFalse);
     expect(File(g.fotograflar.first).readAsBytesSync(), [4, 5, 6]);
+  });
+
+  testWidgets('Yemek kitabının alt klasör satırlarında bölümün özel ikonu görünür', (t) async {
+    final depo = Depo.instance;
+    await t.runAsync(() async {
+      await depo.tarifEkle(const Tarif(baslik: 'İkon Tatlısı', kategori: 'Tatlılar'));
+      await depo.tarifEkle(const Tarif(baslik: 'İkon Çorbası', kategori: 'Çorbalar'));
+    });
+    final yemek = depo.agac.anaKategoriler.firstWhere((k) => k.ad == 'Yemek');
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: KategoriGovdesi(kategori: yemek))));
+    await t.pump();
+    expect(find.byIcon(Icons.cake_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.soup_kitchen_outlined), findsOneWidget);
   });
 }

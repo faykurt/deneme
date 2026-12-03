@@ -2,6 +2,7 @@ import 'not_ac.dart';
 import 'tarif_ekle.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../kategori_gorunum.dart';
 import '../ortak.dart';
 import '../veri/depo.dart';
 import '../veri/modeller.dart';
@@ -69,6 +70,7 @@ class _KlasorGorunumu extends StatelessWidget {
             for (final k in agac.anaKategoriler)
               _KlasorSatiri(
                 ad: k.ad,
+                simge: kategoriSimgesi(agac, k.id, size: 24, renk: Renk.vurgu),
                 sayi: sayi(k.id),
                 onTap: () => _klasorAc(context, k),
               ),
@@ -117,12 +119,13 @@ class _KlasorSatiri extends StatelessWidget {
   final String ad;
   final int sayi;
   final IconData ikon;
+  final Widget? simge;
   final VoidCallback onTap;
-  const _KlasorSatiri({required this.ad, required this.sayi, required this.onTap, this.ikon = Icons.folder_outlined});
+  const _KlasorSatiri({required this.ad, required this.sayi, required this.onTap, this.ikon = Icons.folder_outlined, this.simge});
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: Icon(ikon, color: Renk.vurgu),
+        leading: simge ?? Icon(ikon, color: Renk.vurgu),
         title: Text(ad, style: TextStyle(color: Renk.yazi, fontWeight: FontWeight.w500)),
         trailing: Text('$sayi', style: TextStyle(color: Renk.yazi.withValues(alpha: 0.6))),
         onTap: onTap,
@@ -148,6 +151,7 @@ class KategoriGovdesi extends StatelessWidget {
             for (final alt in altlar)
               _KlasorSatiri(
                 ad: alt.ad,
+                simge: kategoriSimgesi(depo.agac, alt.id, size: 24, renk: Renk.vurgu),
                 sayi: depo.aktifNotlar.where((n) => n.kategoriIdler.contains(alt.id)).length,
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => KategoriSayfasi(kategori: alt))),
               ),
