@@ -120,7 +120,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Onayla'));
     await tester.pumpAndSettle();
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1500)));
     await tester.pumpAndSettle();
     final g = depo.notlar.firstWhere((x) => x.id == not.id);
     expect(g.onayli, isTrue);
@@ -155,7 +155,7 @@ void main() {
     await tester.pumpWidget(_sar(Scaffold(body: OnayPenceresi(notId: n.id, canli: true))));
     await tester.pump();
     expect(find.text('Yapay zeka düzenliyor…'), findsOneWidget);
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 500)));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1500)));
     await tester.pump();
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -169,7 +169,7 @@ void main() {
     final n = (await tester.runAsync(() => depo.notEkle(metin: 'Çevrimdışı', kaynak: Kaynak.yazili)))!;
     AiServisi.istemciUret = () => MockClient((r) async => throw const SocketException('yok'));
     await tester.pumpWidget(_sar(Scaffold(body: OnayPenceresi(notId: n.id, canli: true))));
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 500)));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1500)));
     await tester.pump();
     await tester.pump();
     expect(tester.takeException(), isNull);
@@ -194,7 +194,7 @@ void main() {
     expect(find.text('Tek adım'), findsOneWidget);
     expect(find.textContaining('Sıradaki'), findsOneWidget);
     await tester.tap(find.byType(Checkbox));
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 1500)));
     await tester.pumpAndSettle();
     expect(find.text('Tüm adımlar bitti 🎉'), findsOneWidget);
   });

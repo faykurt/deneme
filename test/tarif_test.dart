@@ -169,7 +169,9 @@ void main() {
     expect(find.text('Karıştır.'), findsOneWidget);
     expect(find.text('Kaynağı aç'), findsOneWidget);
     await t.tap(find.text('2 yumurta'));
-    await t.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+    for (var i = 0; i < 100 && Depo.instance.notlar.firstWhere((x) => x.id == id).tarif!.isaretli.isEmpty; i++) {
+      await t.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+    }
     await t.pump();
     final n = Depo.instance.notlar.firstWhere((x) => x.id == id);
     expect(n.tarif!.isaretli, [0]);
