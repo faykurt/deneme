@@ -188,3 +188,10 @@ Her aşama sonunda kullanıcı telefonda dener. Kullanıcı "yap" demeden bir so
 - Bağlantıdan ekleme: sayfadaki JSON-LD Recipe okunur; yoksa yapay zeka sayfa metninden çıkarır. Instagram doğrudan okunamaz: açıklama metni yapıştırılır / ekran görüntüsü eklenir.
 - Tarif sayfası: büyük resim, süre/kişi, işaretlenebilir malzemeler (kalıcı), adımlar, kaynağı/videoyu aç.
 - Girişler: Yemek kategorisi sayfasında çatal-kaşık düğmesi; paylaşılan bağlantıda "Tarif olarak ekle". Liste kartlarında ⏱ süre görünür.
+
+## Aşama 5: Market listesi, liste kaldırıldı, tarif düzenleme
+- Listeler her yerden kaldırıldı (Not|Liste anahtarı, "Liste ekle" düğmeleri, not içi liste bölümü). DB v8: eski listeler düz nota çevrildi (☑/☐ satırlar metne yazıldı).
+- Tek, sabit "Market listem": ana sayfada çizgili kâğıt kartı (kitap değil). Malzemenin yanındaki sepet simgesi + "Hepsini ekle". Aynı malzeme aynı birimde toplanır (2 + 3 patates = 5 patates; gr/kg ve ml/lt birleşir). Farklı birimler (su bardağı / g) ayrı satır. Alınan işaretlenir, "Alınanları temizle". Sesle/elle ekleme.
+- Tarif düzenleme: yalnız resim, süre, kişi, kategori (menüden Düzenle). Kategori değişince tarif yeni bölüme taşınır.
+- Yemek bölümlerine özel ikonlar (Tatlılar, Çorbalar, Ana yemekler, Salatalar, Hamur işleri, Kahvaltılıklar, İçecekler, Diğer).
+- Fikir kutusuna "Konuş": ses yazıya çevrilir, fikir olarak kaydolur.

@@ -175,10 +175,6 @@ class KategoriSayfasi extends StatelessWidget {
               icon: const Icon(Icons.restaurant_menu),
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TarifEkleEkrani()))),
         IconButton(
-            tooltip: 'Liste ekle',
-            icon: const Icon(Icons.checklist),
-            onPressed: () => yaziliNotAc(liste: true, kategoriId: kategori.id)),
-        IconButton(
             tooltip: 'Not ekle',
             icon: const Icon(Icons.note_add_outlined),
             onPressed: () => yaziliNotAc(kategoriId: kategori.id)),

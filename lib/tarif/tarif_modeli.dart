@@ -59,6 +59,19 @@ class Tarif {
         isaretli: isaretli ?? this.isaretli,
       );
 
+  /// Elle düzenleme: süre tek değer olur (toplam), kişi ve kategori değişir. Boş kişi silinir.
+  Tarif duzenle({int? toplamDk, String? kisi, required String kategori}) => Tarif(
+        baslik: baslik,
+        aciklama: aciklama,
+        kaynakUrl: kaynakUrl,
+        toplamDk: toplamDk,
+        kisi: (kisi == null || kisi.trim().isEmpty) ? null : kisi.trim(),
+        kategori: kategori,
+        malzemeler: malzemeler,
+        adimlar: adimlar,
+        isaretli: isaretli,
+      );
+
   String toJsonMetni() => jsonEncode({
         'baslik': baslik,
         'aciklama': aciklama,

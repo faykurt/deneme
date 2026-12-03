@@ -10,6 +10,7 @@ import 'takvim/takvim_ayarlari.dart';
 import 'ekranlar/not_ac.dart';
 import 'ekranlar/iskelet.dart';
 import 'fikirler.dart';
+import 'market/market_listesi.dart';
 import 'ekranlar/not_detay.dart';
 import 'oneri/bildirim_servisi.dart';
 import 'oneri/oneri_deposu.dart';
@@ -32,6 +33,7 @@ Future<void> main() async {
   await TakvimAyarlari.instance.yukle();
   await TemaAyari.instance.yukle();
   await FikirDeposu.instance.yukle();
+  await MarketListesi.instance.yukle();
   await OneriDeposu.instance.yukle();
   await Selam.instance.yukle();
   await Ses.instance.yukle();

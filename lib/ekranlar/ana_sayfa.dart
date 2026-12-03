@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../ai/ai_ayarlar.dart';
 import '../ai/isleyici.dart';
 import '../ortak.dart';
 import '../selam.dart';
 import '../veri/depo.dart';
-import '../ses.dart';
 import 'kutuphane.dart';
+import 'market.dart';
 import 'oneri_kartlari.dart';
 import '../oneri/oneri_deposu.dart';
 import 'sahne_arka_plan.dart';
@@ -23,35 +22,14 @@ class AnaSayfa extends StatefulWidget {
 }
 
 class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
-  bool _liste = false;
-
-  static const _modAnahtari = 'ana_liste_modu';
-
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => OneriDeposu.instance.yenile());
-    _modYukle();
   }
 
-  Future<void> _modYukle() async {
-    try {
-      final p = await SharedPreferences.getInstance();
-      if (mounted) setState(() => _liste = p.getBool(_modAnahtari) ?? false);
-    } catch (_) {}
-  }
-
-  Future<void> _modDegistir(bool liste) async {
-    Ses.instance.tik();
-    setState(() => _liste = liste);
-    try {
-      final p = await SharedPreferences.getInstance();
-      await p.setBool(_modAnahtari, liste);
-    } catch (_) {}
-  }
-
-  void _ac() => yaziliNotAc(liste: _liste);
+  void _ac() => yaziliNotAc();
 
   bool get _koyuZemin => Renk.koyu || SahneIsigi.simdi() == SahneIsigi.gece;
 
@@ -114,7 +92,7 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
                       child: Row(children: [
-                        Icon(_liste ? Icons.checklist : Icons.edit_note, color: Renk.vurgu),
+                        Icon(Icons.edit_note, color: Renk.vurgu),
                         const SizedBox(width: 10),
                         Expanded(
                           child: Text('Aklında ne var?',
@@ -124,10 +102,10 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
                     ),
                   ),
                 ),
-                _ModAnahtari(liste: _liste, degisti: _modDegistir),
               ]),
             ),
             const Kutuphane(),
+            const MarketKarti(),
             const OneriKartlari(),
             const YaptinMiKartlari(),
             const OnayBandi(),
@@ -189,54 +167,6 @@ class _AnaSayfaState extends State<AnaSayfa> with WidgetsBindingObserver {
           ],
         ),
         ),
-      ]),
-    );
-  }
-}
-
-/// Alanın içindeki Not / Liste anahtarı: ikisinden biri seçili.
-class _ModAnahtari extends StatelessWidget {
-  final bool liste;
-  final void Function(bool) degisti;
-  const _ModAnahtari({required this.liste, required this.degisti});
-
-  @override
-  Widget build(BuildContext context) {
-    Widget parca(bool listeMi, IconData ikon, String ad) {
-      final secili = liste == listeMi;
-      return Semantics(
-        button: true,
-        selected: secili,
-        label: ad,
-        child: GestureDetector(
-          onTap: () => degisti(listeMi),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              color: secili ? Renk.vurgu : Colors.transparent,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(ikon, size: 17, color: secili ? Renk.vurguUstu : Renk.yazi.withValues(alpha: 0.7)),
-              const SizedBox(width: 5),
-              Text(ad,
-                  style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: secili ? Renk.vurguUstu : Renk.yazi.withValues(alpha: 0.7))),
-            ]),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: Renk.yazi.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(22)),
-      child: Row(mainAxisSize: MainAxisSize.min, children: [
-        parca(false, Icons.edit_note, 'Not'),
-        parca(true, Icons.checklist, 'Liste'),
       ]),
     );
   }

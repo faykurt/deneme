@@ -3,10 +3,12 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../market/market_listesi.dart';
 import '../ortak.dart';
 import '../tarif/tarif_modeli.dart';
 import '../veri/depo.dart';
 import '../veri/modeller.dart';
+import 'yazili_not.dart' show fotografSec;
 import 'not_detay.dart';
 
 /// Yemek kitabındaki bir tarifin sayfası: büyük resim, süre ve kişi sayısı, malzeme listesi, adımlar, kaynak bağlantısı.
@@ -26,6 +28,16 @@ class TarifSayfasi extends StatelessWidget {
     } catch (_) {
       mesajGoster('Bağlantı açılamadı.');
     }
+  }
+
+  Future<void> _duzenle(BuildContext context, Not n, Tarif t) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: Renk.zemin,
+      builder: (_) => TarifDuzenlePenceresi(not: n, tarif: t),
+    );
   }
 
   @override
@@ -54,7 +66,9 @@ class TarifSayfasi extends StatelessWidget {
                 actions: [
                   PopupMenuButton<String>(
                     onSelected: (v) async {
-                      if (v == 'not') {
+                      if (v == 'duzenle') {
+                        await _duzenle(context, n, t);
+                      } else if (v == 'not') {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -171,7 +185,26 @@ class TarifSayfasi extends StatelessWidget {
                       ],
                       if (t.malzemeler.isNotEmpty) ...[
                         const SizedBox(height: 22),
-                        _Baslik('Malzemeler'),
+                        Row(
+                          children: [
+                            Expanded(child: _Baslik('Malzemeler')),
+                            TextButton.icon(
+                              onPressed: () async {
+                                await MarketListesi.instance.cokEkle(
+                                  t.malzemeler,
+                                );
+                                mesajGoster(
+                                  'Tüm malzemeler market listene eklendi.',
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.add_shopping_cart,
+                                size: 18,
+                              ),
+                              label: const Text('Hepsini ekle'),
+                            ),
+                          ],
+                        ),
                         Container(
                           margin: const EdgeInsets.only(top: 8),
                           decoration: BoxDecoration(
@@ -188,6 +221,21 @@ class TarifSayfasi extends StatelessWidget {
                                     dense: true,
                                     controlAffinity:
                                         ListTileControlAffinity.leading,
+                                    secondary: IconButton(
+                                      tooltip: 'Market listeme ekle',
+                                      icon: Icon(
+                                        Icons.add_shopping_cart,
+                                        color: Renk.vurgu,
+                                      ),
+                                      onPressed: () async {
+                                        await MarketListesi.instance.ekle(
+                                          t.malzemeler[i],
+                                        );
+                                        mesajGoster(
+                                          'Market listene eklendi: ${t.malzemeler[i]}',
+                                        );
+                                      },
+                                    ),
                                     value: t.isaretli.contains(i),
                                     title: Text(
                                       t.malzemeler[i],
@@ -342,6 +390,199 @@ class _Adim extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Tarifte elle değiştirilebilen şeyler: kapak resmi, süre (dakika), kişi sayısı, kategori.
+class TarifDuzenlePenceresi extends StatefulWidget {
+  final Not not;
+  final Tarif tarif;
+  const TarifDuzenlePenceresi({
+    super.key,
+    required this.not,
+    required this.tarif,
+  });
+
+  @override
+  State<TarifDuzenlePenceresi> createState() => _TarifDuzenlePenceresiState();
+}
+
+class _TarifDuzenlePenceresiState extends State<TarifDuzenlePenceresi> {
+  late final _sure = TextEditingController(
+    text: widget.tarif.sure?.toString() ?? '',
+  );
+  late final _kisi = TextEditingController(text: widget.tarif.kisi ?? '');
+  late String _kategori = widget.tarif.kategori;
+  String? _yeniKapak;
+  bool _kaydediliyor = false;
+
+  List<String> get _kategoriler =>
+      {...TarifKategorileri.hepsi, _kategori}.toList();
+
+  @override
+  void dispose() {
+    _sure.dispose();
+    _kisi.dispose();
+    super.dispose();
+  }
+
+  Future<void> _kapakSec() async {
+    final yollar = await fotografSec(kamera: false);
+    if (yollar.isNotEmpty && mounted) setState(() => _yeniKapak = yollar.first);
+  }
+
+  Future<void> _kaydet() async {
+    setState(() => _kaydediliyor = true);
+    final dk = int.tryParse(_sure.text.trim());
+    final yeni = widget.tarif.duzenle(
+      toplamDk: (dk == null || dk <= 0) ? null : dk,
+      kisi: _kisi.text,
+      kategori: _kategori,
+    );
+    await Depo.instance.tarifiDuzenle(
+      widget.not.id,
+      yeni,
+      yeniKapak: _yeniKapak,
+    );
+    if (mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mevcutKapak = widget.not.fotograflar.isEmpty
+        ? null
+        : widget.not.fotograflar.first;
+    final gosterilen = _yeniKapak ?? mevcutKapak;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Tarifi düzenle',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+                color: Renk.yazi,
+              ),
+            ),
+            const SizedBox(height: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: _kapakSec,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  height: 130,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (gosterilen != null)
+                        Image.file(
+                          File(gosterilen),
+                          fit: BoxFit.cover,
+                          cacheWidth: 700,
+                          errorBuilder: (_, _, _) =>
+                              ColoredBox(color: Renk.kart),
+                        )
+                      else
+                        ColoredBox(color: Renk.kart),
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black54,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.photo_library_outlined,
+                                color: Colors.white,
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                gosterilen == null
+                                    ? 'Resim ekle'
+                                    : 'Resmi değiştir',
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _sure,
+              keyboardType: TextInputType.number,
+              decoration: InputDecoration(
+                labelText: 'Süre (dakika)',
+                filled: true,
+                fillColor: Renk.kart,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _kisi,
+              decoration: InputDecoration(
+                labelText: 'Kişi sayısı (ör. 4 kişilik)',
+                filled: true,
+                fillColor: Renk.kart,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              initialValue: _kategori,
+              decoration: InputDecoration(
+                labelText: 'Kategori',
+                filled: true,
+                fillColor: Renk.kart,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+              items: [
+                for (final k in _kategoriler)
+                  DropdownMenuItem(value: k, child: Text(k)),
+              ],
+              onChanged: (v) => setState(() => _kategori = v ?? _kategori),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: _kaydediliyor ? null : _kaydet,
+              icon: const Icon(Icons.check),
+              label: const Text('Kaydet'),
+            ),
+          ],
+        ),
       ),
     );
   }

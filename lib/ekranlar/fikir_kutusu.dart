@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../fikirler.dart';
 import '../ortak.dart';
+import 'sesli_not.dart';
 
 /// Ayarlar > Fikir kutusu: uygulama için aklına gelenleri yaz, kopyala.
 class FikirKutusuEkrani extends StatefulWidget {
@@ -27,6 +28,14 @@ class _FikirKutusuEkraniState extends State<FikirKutusuEkrani> {
     if (t.trim().isEmpty) return;
     _alan.clear();
     await _depo.ekle(t);
+  }
+
+  /// Konuş: yazıya çevrilen metin doğrudan fikir olarak kaydolur.
+  Future<void> _konus() async {
+    final metin = await sesliMetinAl();
+    if (metin == null || metin.trim().isEmpty) return;
+    await _depo.ekle(metin);
+    mesajGoster('Fikir kaydedildi.');
   }
 
   Future<void> _kopyala(String metin, String mesaj) async {
@@ -65,7 +74,11 @@ class _FikirKutusuEkraniState extends State<FikirKutusuEkrani> {
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerRight,
-                child: FilledButton.icon(onPressed: _ekle, icon: const Icon(Icons.add), label: const Text('Ekle')),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  OutlinedButton.icon(onPressed: _konus, icon: const Icon(Icons.mic), label: const Text('Konuş')),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(onPressed: _ekle, icon: const Icon(Icons.add), label: const Text('Ekle')),
+                ]),
               ),
               if (liste.length > 1) ...[
                 const SizedBox(height: 8),

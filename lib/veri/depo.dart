@@ -15,7 +15,7 @@ class Depo extends ChangeNotifier {
   Depo._();
   static final Depo instance = Depo._();
 
-  static const _surum = 7;
+  static const _surum = 8;
 
   /// Yeni notun yapay zeka dışı başlayıp başlamayacağı (Ayarlar'daki otomatik anahtarı).
   static bool Function() yeniNotAiDisi = () => false;
@@ -161,6 +161,21 @@ class Depo extends ChangeNotifier {
     }
     if (eski < 7) {
       await db.execute('ALTER TABLE notlar ADD COLUMN tarif_json TEXT');
+    }
+    if (eski < 8) {
+      // Liste notları kaldırıldı: maddeler düz notun metnine yazılır, not türü "not" olur.
+      final listeler = await db.query('notlar', columns: ['id', 'metin'], where: "tur = 'liste'");
+      for (final l in listeler) {
+        final id = l['id'] as String;
+        final maddeler = await db.query('adimlar', where: 'not_id = ?', whereArgs: [id], orderBy: 'sira, id');
+        final satirlar = [
+          for (final m in maddeler) '${m['durum'] == Durum.yapildi ? '☑' : '☐'} ${m['metin']}',
+        ];
+        final eskiMetin = (l['metin'] as String? ?? '').trim();
+        final yeniMetin = [if (eskiMetin.isNotEmpty) eskiMetin, ...satirlar].join('\n');
+        await db.update('notlar', {'metin': yeniMetin, 'tur': NotTuru.not}, where: 'id = ?', whereArgs: [id]);
+        await db.delete('adimlar', where: 'not_id = ?', whereArgs: [id]);
+      }
     }
   }
 
@@ -438,6 +453,33 @@ class Depo extends ChangeNotifier {
     await _db.update('notlar', {'baslik': tarif.baslik, 'tarif_json': kaydedilecek.toJsonMetni()}, where: 'id = ?', whereArgs: [not.id]);
     await yenile();
     return notlar.firstWhere((n) => n.id == not.id);
+  }
+
+  /// Elle düzenleme: tarifin bilgileri kaydolur, kategori değiştiyse not yeni bölüme taşınır,
+  /// [yeniKapak] verilirse kapak resmi olur (eski kapak, bir adımda kullanılmıyorsa silinir).
+  Future<void> tarifiDuzenle(String notId, Tarif yeni, {String? yeniKapak}) async {
+    final not = notlar.firstWhere((n) => n.id == notId);
+    final eski = not.tarif;
+    if (yeniKapak != null) {
+      final uzanti = p.extension(yeniKapak).isEmpty ? '.jpg' : p.extension(yeniKapak);
+      final hedef = p.join(fotografKlasoru.path, '${const Uuid().v4()}$uzanti');
+      await File(yeniKapak).copy(hedef);
+      final enKucuk = Sqflite.firstIntValue(
+              await _db.rawQuery('SELECT MIN(sira) FROM fotograflar WHERE not_id = ?', [notId])) ??
+          0;
+      final eskiKapak = not.fotograflar.isEmpty ? null : not.fotograflar.first;
+      await _db.insert('fotograflar', {'not_id': notId, 'dosya': hedef, 'sira': enKucuk - 1});
+      final adimdaKullaniliyor = eski?.adimlar.any((a) => a.resim == eskiKapak) ?? false;
+      if (eskiKapak != null && !adimdaKullaniliyor) {
+        await _db.delete('fotograflar', where: 'not_id = ? AND dosya = ?', whereArgs: [notId, eskiKapak]);
+        final f = File(eskiKapak);
+        if (await f.exists()) await f.delete();
+      }
+    }
+    if (eski != null && eski.kategori != yeni.kategori) {
+      await kategorileriAyarla(notId, [await tarifBolumu(yeni.kategori)]);
+    }
+    await tarifiGuncelle(notId, yeni);
   }
 
   Future<void> tarifiGuncelle(String notId, Tarif tarif) async {

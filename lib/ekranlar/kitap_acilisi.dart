@@ -139,10 +139,6 @@ class _KitapSayfasiState extends State<KitapSayfasi> with SingleTickerProviderSt
                                       style: TextStyle(color: Renk.yazi, fontWeight: FontWeight.w800, fontSize: 19)),
                                 ),
                                 IconButton(
-                                    tooltip: 'Liste ekle',
-                                    icon: const Icon(Icons.checklist),
-                                    onPressed: () => yaziliNotAc(liste: true, kategoriId: k.id)),
-                                IconButton(
                                     tooltip: 'Not ekle',
                                     icon: const Icon(Icons.note_add_outlined),
                                     onPressed: () => yaziliNotAc(kategoriId: k.id)),

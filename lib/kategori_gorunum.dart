@@ -37,12 +37,29 @@ class KategoriGorunum {
     'para': Icons.account_balance_wallet_outlined,
     'aile': Icons.people_outline,
     'klasor': Icons.folder_outlined,
+    // Yemek kitabının bölümleri
+    'anayemek': Icons.dinner_dining_outlined,
+    'corba': Icons.soup_kitchen_outlined,
+    'tatli': Icons.cake_outlined,
+    'salata': Icons.eco_outlined,
+    'hamur': Icons.bakery_dining_outlined,
+    'kahvalti': Icons.egg_alt_outlined,
+    'icecek': Icons.local_cafe_outlined,
+    'tarifdiger': Icons.ramen_dining_outlined,
   };
 
   /// Adına bakarak uygun varsayılan ikon anahtarı; bulunamazsa null.
   static String? varsayilanIkon(String ad) {
-    final a = ad.toLowerCase().replaceAll('İ', 'i');
+    final a = ad.replaceAll('İ', 'i').replaceAll('I', 'ı').toLowerCase();
     const eslesme = <String, List<String>>{
+      'anayemek': ['ana yemek'],
+      'corba': ['çorba'],
+      'tatli': ['tatlı', 'tatlılar'],
+      'salata': ['salata'],
+      'hamur': ['hamur', 'börek'],
+      'kahvalti': ['kahvaltı'],
+      'icecek': ['içecek'],
+      'tarifdiger': ['diğer tarif'],
       'is': ['iş', 'is ', 'çalış', 'toplantı'],
       'okul': ['tez', 'okul', 'ders', 'sınav', 'eğitim'],
       'ev': ['ev', 'dekor', 'ev işi'],

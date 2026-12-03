@@ -6,7 +6,6 @@ import 'package:aklimda/ai/ai_servisi.dart';
 import 'package:aklimda/ai/isleyici.dart';
 import 'package:aklimda/kategori_gorunum.dart';
 import 'package:aklimda/ekranlar/onay_bekleyenler.dart';
-import 'package:aklimda/ekranlar/yazili_not.dart';
 import 'package:aklimda/ekranlar/ana_sayfa.dart';
 import 'package:aklimda/ekranlar/ayarlar.dart';
 import 'package:aklimda/ekranlar/sesli_not.dart';
@@ -179,38 +178,11 @@ void main() {
     await AiAyarlar.instance.kaydet('sk-ant-deneme');
   });
 
-  testWidgets('Liste kipinde maddeler tek tek eklenir, yapay zeka kapalı kaydedilir; kütüphanede kitap ve kâğıt görünür', (tester) async {
+  testWidgets('Kütüphanede kategorili notlar kitap olarak görünür, kategorisiz not post-it olur', (tester) async {
     tester.view.physicalSize = const Size(1080, 2200);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
-    await tester.pumpWidget(MaterialApp(
-        navigatorKey: navigatorKey,
-        home: Scaffold(body: Builder(builder: (c) => TextButton(onPressed: () => yaziliNotAc(liste: true), child: const Text('ac'))))));
-    await tester.tap(find.text('ac'));
-    await tester.pumpAndSettle();
-    expect(find.text('Liste adı (ör. Market)'), findsOneWidget);
-    final alanlar = find.byType(TextField);
-    await tester.enterText(alanlar.first, 'Hafta sonu market');
-    await tester.enterText(alanlar.last, 'Süt');
-    await tester.testTextInput.receiveAction(TextInputAction.done);
-    await tester.pump();
-    await tester.enterText(find.byType(TextField).last, 'Ekmek');
-    await tester.tap(find.byTooltip('Maddeyi ekle'));
-    await tester.pump();
-    expect(find.text('Süt'), findsOneWidget);
-    expect(find.text('Ekmek'), findsOneWidget);
-    await tester.tap(find.text('Kaydet'));
-    for (var i = 0; i < 40; i++) {
-      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 50)));
-      await tester.pump(const Duration(milliseconds: 50));
-      if (depo.notlar.any((n) => n.metin == 'Hafta sonu market')) break;
-    }
-    await tester.pumpAndSettle();
-    final n = depo.notlar.firstWhere((n) => n.metin == 'Hafta sonu market');
-    expect(n.liste, isTrue);
-    expect(n.aiDisi, isTrue); // başta yapay zeka açılmadı
-    expect(n.adimlar.map((a) => a.metin), ['Süt', 'Ekmek']);
-
+    await tester.runAsync(() => depo.notEkle(metin: 'Hafta sonu market', kaynak: Kaynak.yazili));
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: const Kutuphane()))));
     await tester.pump();
     expect(find.text('Hafta sonu market'), findsOneWidget); // kategorisiz: post-it
@@ -246,7 +218,7 @@ void main() {
     expect(depo.notlar.firstWhere((x) => x.id == n.id).aiDisi, isTrue);
   });
 
-  testWidgets('Ana sayfada alanın içinde Not / Liste anahtarı var; seçili olana göre doğru arayüz açılır', (tester) async {
+  testWidgets('Ana sayfada Not / Liste anahtarı yoktur; alana dokununca yazı penceresi açılır', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -254,21 +226,12 @@ void main() {
     await tester.pumpWidget(MaterialApp(navigatorKey: navigatorKey, home: const AnaSayfa()));
     await tester.pump();
     expect(find.text('Aklında ne var?'), findsOneWidget);
-    expect(find.text('Sesli'), findsNothing); // sesli düğmesi kalktı, alttaki mikrofon var
-    expect(find.byTooltip('Fotoğraflı not'), findsNothing); // kamera düğmesi kalktı
-    // Not seçiliyken yazı arayüzü
+    expect(find.text('Liste'), findsNothing);
+    expect(find.text('Sesli'), findsNothing);
     await tester.tap(find.text('Aklında ne var?'));
     await tester.pumpAndSettle();
-    expect(find.text('Liste adı (ör. Market)'), findsNothing);
+    expect(find.text('Liste'), findsNothing);
     expect(find.text('Aklında ne var?'), findsWidgets); // yazı kutusunun ipucu
-    await tester.tapAt(const Offset(10, 10)); // pencereyi kapat
-    await tester.pumpAndSettle();
-    // Liste seçiliyken liste arayüzü
-    await tester.tap(find.text('Liste').first);
-    await tester.pump();
-    await tester.tap(find.text('Aklında ne var?'));
-    await tester.pumpAndSettle();
-    expect(find.text('Liste adı (ör. Market)'), findsOneWidget);
     await tester.pumpAndSettle(const Duration(seconds: 6));
   });
 

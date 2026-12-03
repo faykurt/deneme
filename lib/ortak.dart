@@ -218,11 +218,7 @@ class NotKarti extends StatelessWidget {
                         Padding(
                             padding: EdgeInsets.only(right: 4),
                             child: Icon(Icons.restaurant_menu, size: 16, color: Renk.vurgu)),
-                      if (not.liste)
-                        Padding(
-                            padding: EdgeInsets.only(right: 4),
-                            child: Icon(Icons.checklist, size: 18, color: Renk.vurgu)),
-                      if (not.kaynak == Kaynak.sesli && !not.liste)
+                      if (not.kaynak == Kaynak.sesli)
                         Padding(
                             padding: EdgeInsets.only(right: 4),
                             child: Icon(Icons.mic, size: 16, color: Renk.vurgu)),
@@ -258,8 +254,6 @@ class NotKarti extends StatelessWidget {
                             style: yazi.labelSmall?.copyWith(color: Renk.yazi.withValues(alpha: 0.6))),
                         if (not.tarif?.sure != null) _Etiket('⏱ ${Tarif.sureMetni(not.tarif!.sure!)}'),
                         if (not.tarif?.kisi != null) _Etiket('👤 ${not.tarif!.kisi}'),
-                        if (not.liste && not.adimlar.isNotEmpty)
-                          _Etiket('${not.adimlar.where((a) => a.yapildi).length}/${not.adimlar.length} madde'),
                         if (not.durum != Durum.yapilacak) _Etiket(Durum.ad(not.durum)),
                         if (!not.islendi && !not.aiDisi && AiAyarlar.instance.anahtarVar) const _Etiket('⏳ işlenecek'),
                         if (not.onayBekliyor) const _Etiket('onay bekliyor'),

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:aklimda/ai/ai_ayarlar.dart';
 import 'package:aklimda/ai/ai_servisi.dart';
 import 'package:aklimda/ekranlar/tarif_sayfasi.dart';
+import 'package:aklimda/market/market_listesi.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:aklimda/tarif/tarif_ayristirici.dart';
 import 'package:aklimda/tarif/tarif_ice_aktar.dart';
@@ -172,5 +173,13 @@ void main() {
     await t.pump();
     final n = Depo.instance.notlar.firstWhere((x) => x.id == id);
     expect(n.tarif!.isaretli, [0]);
+    // malzemenin yanındaki sepet simgesi market listesine ekler; aynısı iki kez eklenirse toplanır
+    await t.tap(find.byTooltip('Market listeme ekle').first);
+    await t.pump();
+    await t.tap(find.byTooltip('Market listeme ekle').first);
+    await t.pump();
+    final yumurta = MarketListesi.instance.maddeler.where((m) => m.ad == 'yumurta');
+    expect(yumurta.length, 1);
+    expect(yumurta.first.miktar, 4);
   });
 }
