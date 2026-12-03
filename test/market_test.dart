@@ -4,6 +4,7 @@ import 'package:aklimda/kategori_gorunum.dart';
 import 'package:aklimda/market/market_listesi.dart';
 import 'package:aklimda/tarif/tarif_modeli.dart';
 import 'package:aklimda/veri/depo.dart';
+import 'package:aklimda/veri/modeller.dart';
 import 'package:aklimda/ekranlar/market.dart';
 import 'package:aklimda/ekranlar/notlar_ekrani.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,5 +158,31 @@ void main() {
       expect(find.text('• $m'), findsOneWidget, reason: m);
     }
     expect(find.textContaining('madde daha'), findsNothing);
+  });
+
+  test('Kategori silinirken notlar başka kategoriye taşınabilir ya da Kategorisiz\'e düşer', () async {
+    final depo = Depo.instance;
+    final a = await depo.kategoriEkle('Silinecek A');
+    final b = await depo.kategoriEkle('Hedef B');
+    final c = await depo.kategoriEkle('Silinecek C');
+    final n1 = await depo.notEkle(metin: 'tasinacak', kaynak: Kaynak.yazili, kategoriIdler: [a]);
+    final n2 = await depo.notEkle(metin: 'dusecek', kaynak: Kaynak.yazili, kategoriIdler: [c]);
+    await depo.kategoriSil(a, tasiHedef: b);
+    await depo.kategoriSil(c);
+    expect(depo.notlar.firstWhere((x) => x.id == n1.id).kategoriIdler, [b]);
+    expect(depo.notlar.firstWhere((x) => x.id == n2.id).kategoriIdler, isEmpty);
+  });
+
+  testWidgets('Yemek bölümüne basılı tutunca menü açılır: ad, ikon/renk, sil', (t) async {
+    final depo = Depo.instance;
+    await t.runAsync(() => depo.tarifEkle(const Tarif(baslik: 'Menü Tatlısı', kategori: 'Tatlılar')));
+    final yemek = depo.agac.anaKategoriler.firstWhere((k) => k.ad == 'Yemek');
+    await t.pumpWidget(MaterialApp(home: Scaffold(body: KategoriGovdesi(kategori: yemek))));
+    await t.pump();
+    await t.longPress(find.text('Tatlılar'));
+    await t.pump(const Duration(milliseconds: 400));
+    expect(find.text('Adını değiştir'), findsOneWidget);
+    expect(find.text('İkon, renk ve kapak'), findsOneWidget);
+    expect(find.text('Sil'), findsOneWidget);
   });
 }

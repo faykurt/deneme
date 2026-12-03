@@ -1,4 +1,3 @@
-import 'not_ac.dart';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -7,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ses.dart';
 import '../veri/depo.dart';
 import '../veri/modeller.dart';
+import 'kategori_menusu.dart';
 import 'kitap_acilisi.dart';
 import 'notlar_ekrani.dart';
 
@@ -108,7 +108,7 @@ class KitapKapagi extends StatelessWidget {
 }
 
 /// Ana sayfanın kütüphanesi: yana kaydırmalı iki katlı raf; her kategori bir kitap, kategorisiz notlar
-/// rafa yapıştırılmış kâğıtlar. Rafın üstünde mum (yanıp söner), saksı ve asma (hafifçe sallanır).
+/// rafta duran bir yaprak yığını. Rafın üstünde mum (yanıp söner), saksı ve asma (hafifçe sallanır).
 class Kutuphane extends StatefulWidget {
   const Kutuphane({super.key});
 
@@ -128,7 +128,7 @@ class _KutuphaneState extends State<Kutuphane> with SingleTickerProviderStateMix
   static const double _solPay = 30;
   static const double _zemin1 = 0.467 * _rafYuksekligi;
   static const double _zemin2 = 0.905 * _rafYuksekligi;
-  static const double _kagitMax = 6;
+  static const double _yigin = 98; // kategorisiz yaprak yığınının genişliği
 
   late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 12));
 
@@ -144,8 +144,6 @@ class _KutuphaneState extends State<Kutuphane> with SingleTickerProviderStateMix
     super.dispose();
   }
 
-  static const _kagitRenkleri = [Color(0xFFE6D98F), Color(0xFFA9CDB6), Color(0xFFDDB3C0), Color(0xFFAFC3DD)];
-
   @override
   Widget build(BuildContext context) {
     final azHareket = MediaQuery.disableAnimationsOf(context) || !Kutuphane.animasyon;
@@ -159,14 +157,13 @@ class _KutuphaneState extends State<Kutuphane> with SingleTickerProviderStateMix
         final aktif = depo.aktifNotlar;
         final kitaplar = agac.anaKategoriler;
         final kagitlar = aktif.where((n) => n.kategoriIdler.isEmpty).toList();
-        final gorunenKagit = kagitlar.take(_kagitMax.toInt()).toList();
-        final ogeSayisi = kitaplar.length + gorunenKagit.length + (kagitlar.length > _kagitMax ? 1 : 0);
+        final ogeSayisi = kitaplar.length + 1; // son öğe: kategorisiz yaprak yığını
         final sutun = (ogeSayisi / 2).ceil();
         return Padding(
           padding: const EdgeInsets.only(top: 6),
           child: LayoutBuilder(builder: (context, c) {
             final genislik = c.maxWidth;
-            final icGenislik = math.max(genislik, _solPay * 2 + sutun * (_kapak + _aralik));
+            final icGenislik = math.max(genislik, _solPay * 2 + sutun * (_kapak + _aralik) + (_yigin - _kapak));
             return SizedBox(
               height: _ustBosluk + _rafYuksekligi,
               child: Stack(clipBehavior: Clip.none, children: [
@@ -186,10 +183,7 @@ class _KutuphaneState extends State<Kutuphane> with SingleTickerProviderStateMix
                         _RafArkaPlani(genislik: icGenislik),
                         for (var i = 0; i < kitaplar.length; i++)
                           _yerles(i, _kitap(context, agac, aktif, kitaplar[i])),
-                        for (var j = 0; j < gorunenKagit.length; j++)
-                          _yerles(kitaplar.length + j, _kagit(context, gorunenKagit[j]), kucuk: true),
-                        if (kagitlar.length > _kagitMax)
-                          _yerles(kitaplar.length + gorunenKagit.length, _tumu(context, kagitlar.length), kucuk: true),
+                        _yiginYerles(kitaplar.length, _yaprakYigini(context, kagitlar.length)),
                       ]),
                     ),
                   ),
@@ -231,6 +225,7 @@ class _KutuphaneState extends State<Kutuphane> with SingleTickerProviderStateMix
           Ses.instance.sayfa();
           Navigator.of(context).push(kitapAcilisiRotasi(k));
         },
+        onLongPress: () => kategoriMenusuAc(context, k),
         child: Hero(
           tag: 'kitap_${k.id}',
           child: KitapKapagi(kategori: k, agac: agac, sayi: sayi, genislik: _kapak),
@@ -239,54 +234,47 @@ class _KutuphaneState extends State<Kutuphane> with SingleTickerProviderStateMix
     );
   }
 
-  Widget _kagit(BuildContext context, Not n) {
-    final h = n.id.hashCode;
-    final renk = _kagitRenkleri[h.abs() % _kagitRenkleri.length];
-    final aci = (((h.abs() % 9) - 4) * 0.02);
-    return Transform.rotate(
-      angle: aci,
-      child: GestureDetector(
-        onTap: () {
-          Ses.instance.tik();
-          notuAc(context, n);
-        },
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(5, 7, 5, 3),
-          decoration: BoxDecoration(
-            color: renk,
-            boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 3, offset: Offset(1, 2))],
-          ),
-          child: Text(n.gorunenBaslik,
-              maxLines: 4,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 9.5, height: 1.15, color: Color(0xFF2B2B2B))),
-        ),
-      ),
+  /// Yaprak yığınını (kitaptan geniş) sütun-satır düzenine göre rafa koyar.
+  Widget _yiginYerles(int indeks, Widget oge) {
+    final sutun = indeks ~/ 2;
+    final satir = indeks % 2;
+    final zemin = satir == 0 ? _zemin1 : _zemin2;
+    const h = _yigin * 220 / 420;
+    return Positioned(
+      left: _solPay + sutun * (_kapak + _aralik),
+      top: zemin - h + 4,
+      width: _yigin,
+      height: h,
+      child: oge,
     );
   }
 
-  Widget _tumu(BuildContext context, int sayi) => GestureDetector(
+  /// Kategorisiz notlar: rafta duran defter yaprağı yığını. Dokununca kategorisiz notlar açılır.
+  Widget _yaprakYigini(BuildContext context, int sayi) {
+    return Semantics(
+      button: true,
+      label: 'Kategorisiz, $sayi not',
+      child: GestureDetector(
         onTap: () {
-          Ses.instance.tik();
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ListeSayfasi(
-                  baslik: 'Kategorisiz notlar',
-                  kaynak: () => Depo.instance.aktifNotlar.where((n) => n.kategoriIdler.isEmpty).toList()),
-            ),
-          );
+          Ses.instance.sayfa();
+          Navigator.push(context, MaterialPageRoute(builder: (_) => const KategorisizSayfasi()));
         },
-        child: Container(
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: const Color(0xFFF2E6CC),
-            borderRadius: BorderRadius.circular(4),
-            boxShadow: const [BoxShadow(color: Color(0x55000000), blurRadius: 3, offset: Offset(1, 2))],
-          ),
-          child: Text('Tümü\n($sayi)', textAlign: TextAlign.center, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: Color(0xFF2B2B2B))),
-        ),
-      );
+        child: Stack(clipBehavior: Clip.none, children: [
+          Positioned.fill(child: Image.asset('$_gorsel/yaprak_yigini.webp', fit: BoxFit.fill, filterQuality: FilterQuality.medium)),
+          if (sayi > 0)
+            Positioned(
+              right: 4,
+              bottom: 4,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(color: const Color(0xCC3A2B20), borderRadius: BorderRadius.circular(10)),
+                child: Text('$sayi', style: const TextStyle(color: Color(0xFFF2E6CC), fontSize: 10, fontWeight: FontWeight.w700)),
+              ),
+            ),
+        ]),
+      ),
+    );
+  }
 }
 
 /// Raf görseli: sol uç, tekrarlanan orta parça, sağ uç.

@@ -493,7 +493,18 @@ class Depo extends ChangeNotifier {
   }
 
   /// Kategori silinince notları silinmez, "Kategorisiz"e düşer.
-  Future<void> kategoriSil(int id) async {
+  /// [tasiHedef] verilirse silinen kategorinin (ve alt kategorilerinin) notları o kategoriye taşınır.
+  Future<void> kategoriSil(int id, {int? tasiHedef}) async {
+    if (tasiHedef != null) {
+      final idler = agac.kendisiVeAltlari(id);
+      final satirlar = await _db.query('not_kategori');
+      for (final r in satirlar) {
+        if (idler.contains(r['kategori_id'] as int)) {
+          await _db.insert('not_kategori', {'not_id': r['not_id'], 'kategori_id': tasiHedef},
+              conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+      }
+    }
     await _db.delete('kategoriler', where: 'id = ?', whereArgs: [id]);
     await yenile();
   }

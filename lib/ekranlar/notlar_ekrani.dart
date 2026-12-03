@@ -6,19 +6,13 @@ import '../kategori_gorunum.dart';
 import '../ortak.dart';
 import '../veri/depo.dart';
 import '../veri/modeller.dart';
+import 'kategori_menusu.dart';
 import 'onay_bekleyenler.dart';
 import 'yazili_not.dart';
 
-/// Notlar sekmesi: klasör görünümü (varsayılan) ve liste görünümü.
-class NotlarEkrani extends StatefulWidget {
+/// Notlar sekmesi: tüm notların listesi. Arşiv sağ üstteki düğmeden açılır.
+class NotlarEkrani extends StatelessWidget {
   const NotlarEkrani({super.key});
-
-  @override
-  State<NotlarEkrani> createState() => _NotlarEkraniState();
-}
-
-class _NotlarEkraniState extends State<NotlarEkrani> {
-  bool _klasor = false; // varsayılan: tüm notların listesi
 
   @override
   Widget build(BuildContext context) {
@@ -28,107 +22,52 @@ class _NotlarEkraniState extends State<NotlarEkrani> {
         title: const Text('Notlar'),
         actions: [
           IconButton(
-            tooltip: _klasor ? 'Liste görünümü' : 'Klasör görünümü',
-            icon: Icon(_klasor ? Icons.view_agenda_outlined : Icons.folder_outlined),
-            onPressed: () => setState(() => _klasor = !_klasor),
+            tooltip: 'Arşiv',
+            icon: const Icon(Icons.archive_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => ListeSayfasi(baslik: 'Arşiv', arsivMi: true, kaynak: () => Depo.instance.arsivNotlari),
+              ),
+            ),
           ),
         ],
       ),
       body: Column(children: [
         const OnayBandi(),
         const IslenecekBandi(),
-        Expanded(
-          child: _klasor
-              ? const _KlasorGorunumu()
-              : NotListesi(kaynak: () => Depo.instance.aktifNotlar, aramaVar: true),
-        ),
+        Expanded(child: NotListesi(kaynak: () => Depo.instance.aktifNotlar, aramaVar: true)),
       ]),
     );
   }
 }
 
-class _KlasorGorunumu extends StatelessWidget {
-  const _KlasorGorunumu();
+/// Kategorisiz notların sayfası (raftaki yaprak yığınından açılır).
+class KategorisizSayfasi extends StatelessWidget {
+  const KategorisizSayfasi({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final depo = Depo.instance;
-    return ListenableBuilder(
-      listenable: depo,
-      builder: (context, _) {
-        final agac = depo.agac;
-        final aktif = depo.aktifNotlar;
-        int sayi(int katId) {
-          final ids = agac.kendisiVeAltlari(katId);
-          return aktif.where((n) => n.kategoriIdler.any(ids.contains)).length;
-        }
-
-        final kategorisiz = aktif.where((n) => n.kategoriIdler.isEmpty).length;
-        return ListView(
-          padding: const EdgeInsets.only(bottom: 100),
-          children: [
-            for (final k in agac.anaKategoriler)
-              _KlasorSatiri(
-                ad: k.ad,
-                simge: kategoriSimgesi(agac, k.id, size: 24, renk: Renk.vurgu),
-                sayi: sayi(k.id),
-                onTap: () => _klasorAc(context, k),
-              ),
-            _KlasorSatiri(
-              ad: 'Kategorisiz',
-              ikon: Icons.inbox_outlined,
-              sayi: kategorisiz,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ListeSayfasi(
-                    baslik: 'Kategorisiz',
-                    kaynak: () => Depo.instance.aktifNotlar.where((n) => n.kategoriIdler.isEmpty).toList(),
-                  ),
-                ),
-              ),
-            ),
-            const Divider(indent: 16, endIndent: 16),
-            _KlasorSatiri(
-              ad: 'Arşiv',
-              ikon: Icons.archive_outlined,
-              sayi: depo.arsivNotlari.length,
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => ListeSayfasi(
-                    baslik: 'Arşiv',
-                    arsivMi: true,
-                    kaynak: () => Depo.instance.arsivNotlari,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _klasorAc(BuildContext context, Kategori k) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => KategoriSayfasi(kategori: k)));
-  }
+  Widget build(BuildContext context) => ListeSayfasi(
+        baslik: 'Kategorisiz',
+        kaynak: () => Depo.instance.aktifNotlar.where((n) => n.kategoriIdler.isEmpty).toList(),
+      );
 }
 
 class _KlasorSatiri extends StatelessWidget {
   final String ad;
   final int sayi;
-  final IconData ikon;
   final Widget? simge;
   final VoidCallback onTap;
-  const _KlasorSatiri({required this.ad, required this.sayi, required this.onTap, this.ikon = Icons.folder_outlined, this.simge});
+  final VoidCallback? onLongPress;
+  const _KlasorSatiri({required this.ad, required this.sayi, required this.onTap, this.onLongPress, this.simge});
 
   @override
   Widget build(BuildContext context) => ListTile(
-        leading: simge ?? Icon(ikon, color: Renk.vurgu),
+        leading: simge,
         title: Text(ad, style: TextStyle(color: Renk.yazi, fontWeight: FontWeight.w500)),
         trailing: Text('$sayi', style: TextStyle(color: Renk.yazi.withValues(alpha: 0.6))),
         onTap: onTap,
+        onLongPress: onLongPress,
       );
 }
 
@@ -154,6 +93,7 @@ class KategoriGovdesi extends StatelessWidget {
                 simge: kategoriSimgesi(depo.agac, alt.id, size: 24, renk: Renk.vurgu),
                 sayi: depo.aktifNotlar.where((n) => n.kategoriIdler.contains(alt.id)).length,
                 onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => KategoriSayfasi(kategori: alt))),
+                onLongPress: () => kategoriMenusuAc(context, alt),
               ),
             if (altlar.isNotEmpty) const Divider(indent: 16, endIndent: 16),
           ],

@@ -42,7 +42,7 @@ class MarketKarti extends StatelessWidget {
                             color: Color(0xFF6B5A44),
                           ),
                           const SizedBox(width: 8),
-                          const Flexible(
+                          const Expanded(
                             child: Text(
                               'Market listem',
                               maxLines: 1,
@@ -55,7 +55,6 @@ class MarketKarti extends StatelessWidget {
                               ),
                             ),
                           ),
-                          const Spacer(),
                           if (bekleyen.isNotEmpty)
                             Text(
                               '${bekleyen.length} madde',

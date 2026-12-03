@@ -121,7 +121,9 @@ void main() {
     expect(find.text('Silinecek not'), findsWidgets);
     await tester.tap(find.byIcon(Icons.delete_outline).first);
     await tester.pump();
-    await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 300)));
+    for (var i = 0; i < 100 && depo.notlar.any((x) => x.id == n.id); i++) {
+      await tester.runAsync(() => Future.delayed(const Duration(milliseconds: 30)));
+    }
     await tester.pump();
     expect(depo.notlar.where((x) => x.id == n.id), isEmpty);
     expect(find.text('Silinecek not'), findsNothing);
@@ -178,14 +180,15 @@ void main() {
     await AiAyarlar.instance.kaydet('sk-ant-deneme');
   });
 
-  testWidgets('Kütüphanede kategorili notlar kitap olarak görünür, kategorisiz not post-it olur', (tester) async {
+  testWidgets('Kütüphanede kategoriler kitap, kategorisiz notlar yaprak yığını olarak görünür', (tester) async {
     tester.view.physicalSize = const Size(1080, 2200);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     await tester.runAsync(() => depo.notEkle(metin: 'Hafta sonu market', kaynak: Kaynak.yazili));
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: SingleChildScrollView(child: const Kutuphane()))));
     await tester.pump();
-    expect(find.text('Hafta sonu market'), findsOneWidget); // kategorisiz: post-it
+    expect(find.bySemanticsLabel(RegExp('^Kategorisiz, ')), findsOneWidget); // yaprak yığını
+    expect(find.text('Hafta sonu market'), findsNothing); // artık rafta tek tek kâğıt yok
     expect(find.bySemanticsLabel(RegExp('^Hobi, ')), findsOneWidget); // kitap
     await tester.pumpAndSettle(const Duration(seconds: 6));
   });

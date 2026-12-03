@@ -13,7 +13,6 @@ import '../ai/ai_harcama.dart';
 import '../ai/ai_servisi.dart';
 import '../ai/ai_zamanlama.dart';
 import '../ai/isleyici.dart';
-import '../kategori_gorunum.dart';
 import '../ortak.dart';
 import '../ses.dart';
 import '../tema.dart';
@@ -22,7 +21,7 @@ import '../oneri/bildirim_servisi.dart';
 import '../oneri/oneri_deposu.dart';
 import 'fikir_kutusu.dart';
 import 'gorunen_takvimler.dart';
-import 'yazili_not.dart' show fotografSec;
+import 'kategori_menusu.dart';
 import 'onay_penceresi.dart';
 import 'takvim_ayar_pencereleri.dart';
 import '../veri/depo.dart';
@@ -432,27 +431,6 @@ class _AyarlarEkraniState extends State<AyarlarEkrani> {
       appBar: AppBar(backgroundColor: Renk.zemin, title: const Text('Ayarlar')),
       body: ListView(
         children: [
-          ListenableBuilder(
-            listenable: AiAyarlar.instance,
-            builder: (context, _) => Padding(
-              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
-              child: Card(
-                elevation: 0,
-                color: Renk.kart,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Renk.vurgu.withValues(alpha: 0.4))),
-                child: ListTile(
-                  leading: Icon(Icons.key, color: Renk.vurgu),
-                  title: const Text('Yapay zeka anahtarı'),
-                  subtitle: Text(AiAyarlar.instance.anahtarVar
-                      ? 'Kayıtlı (${AiAyarlar.instance.maskeli})'
-                      : 'Henüz eklenmedi. Yapay zeka özellikleri için gerekli.'),
-                  onTap: _anahtarDialogu,
-                ),
-              ),
-            ),
-          ),
           _grupSatiri(Icons.palette_outlined, 'Görünüm ve ses', 'Koyu tema, ses efektleri', _gorunumSes),
           _grupSatiri(Icons.auto_awesome, 'Yapay zeka', 'Anahtar, çalışma saatleri, harcama', _aiAyarlari),
           _grupSatiri(Icons.notifications_outlined, 'Öneriler ve bildirimler', 'Öneriler, günlük bildirim sayısı', _oneriAyarlari),
@@ -486,39 +464,7 @@ class KategoriYonetimi extends StatelessWidget {
     );
   }
 
-  /// Kategoriye dokununca açılan pencere: ad, renk, ikon / emoji ve sil bir arada.
-  Future<void> _duzenle(BuildContext context, Kategori k) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: Renk.zemin,
-      isScrollControlled: true,
-      builder: (ctx) => _KategoriDuzenle(
-        kategori: k,
-        sil: () async {
-          Navigator.pop(ctx);
-          await _silSor(context, k, Depo.instance.agac.altlari(k.id).isNotEmpty);
-        },
-      ),
-    );
-  }
-
-  Future<void> _silSor(BuildContext context, Kategori k, bool altlariVar) async {
-    final evet = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('"${k.ad}" silinsin mi?'),
-        content: Text(altlariVar
-            ? 'Alt kategorileri de silinir. Notların silinmez, kategorisi kalmayanlar "Kategorisiz"e düşer.'
-            : 'Notların silinmez, kategorisi kalmayanlar "Kategorisiz"e düşer.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Sil')),
-        ],
-      ),
-    );
-    if (evet == true) await Depo.instance.kategoriSil(k.id);
-  }
+  Future<void> _duzenle(BuildContext context, Kategori k) => kategoriGorunumuAc(context, k);
 
   @override
   Widget build(BuildContext context) {
@@ -542,7 +488,7 @@ class KategoriYonetimi extends StatelessWidget {
             children: [
               for (final ana in agac.anaKategoriler) ...[
                 ListTile(
-                  leading: _Yuvarlak(agac: agac, id: ana.id),
+                  leading: KategoriYuvarlagi(agac: agac, id: ana.id),
                   title: Text(ana.ad),
                   subtitle: const Text('Ad, renk ve ikon için dokun'),
                   onTap: () => _duzenle(context, ana),
@@ -560,7 +506,7 @@ class KategoriYonetimi extends StatelessWidget {
                 for (final alt in agac.altlari(ana.id))
                   ListTile(
                     contentPadding: const EdgeInsets.only(left: 40, right: 16),
-                    leading: _Yuvarlak(agac: agac, id: alt.id, kucuk: true),
+                    leading: KategoriYuvarlagi(agac: agac, id: alt.id, kucuk: true),
                     title: Text(alt.ad),
                     onTap: () => _duzenle(context, alt),
                   ),
@@ -568,193 +514,6 @@ class KategoriYonetimi extends StatelessWidget {
             ],
           );
         },
-      ),
-    );
-  }
-}
-
-/// Kategorinin rengiyle dolu yuvarlak içinde simgesi.
-class _Yuvarlak extends StatelessWidget {
-  final KategoriAgaci agac;
-  final int id;
-  final bool kucuk;
-  const _Yuvarlak({required this.agac, required this.id, this.kucuk = false});
-
-  @override
-  Widget build(BuildContext context) {
-    final r = kucuk ? 15.0 : 19.0;
-    return CircleAvatar(
-      radius: r,
-      backgroundColor: agac.renkOf(id),
-      child: kategoriSimgesi(agac, id, size: r, renk: Colors.white),
-    );
-  }
-}
-
-/// Kategori düzenleme penceresi.
-class _KategoriDuzenle extends StatefulWidget {
-  final Kategori kategori;
-  final VoidCallback sil;
-  const _KategoriDuzenle({required this.kategori, required this.sil});
-
-  @override
-  State<_KategoriDuzenle> createState() => _KategoriDuzenleState();
-}
-
-class _KategoriDuzenleState extends State<_KategoriDuzenle> {
-  late final _ad = TextEditingController(text: widget.kategori.ad);
-  final _emoji = TextEditingController();
-
-  @override
-  void dispose() {
-    _ad.dispose();
-    _emoji.dispose();
-    super.dispose();
-  }
-
-  Future<void> _adKaydet() async {
-    final t = _ad.text.trim();
-    if (t.isNotEmpty && t != widget.kategori.ad) await Depo.instance.kategoriAdlandir(widget.kategori.id, t);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final k = widget.kategori;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SafeArea(
-        child: ListenableBuilder(
-          listenable: Depo.instance,
-          builder: (context, _) {
-            final agac = Depo.instance.agac;
-            final guncel = agac.bul(k.id) ?? k;
-            final renk = agac.renkOf(k.id);
-            return SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  _Yuvarlak(agac: agac, id: k.id),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextField(
-                      controller: _ad,
-                      textCapitalization: TextCapitalization.sentences,
-                      decoration: const InputDecoration(labelText: 'Ad'),
-                      onSubmitted: (_) => _adKaydet(),
-                      onEditingComplete: _adKaydet,
-                      onTapOutside: (_) => _adKaydet(),
-                    ),
-                  ),
-                ]),
-                const SizedBox(height: 18),
-                Text('Kitap kapağı', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 8),
-                Row(children: [
-                  if (guncel.kapakResmi != null && File(guncel.kapakResmi!).existsSync())
-                    Padding(
-                      padding: const EdgeInsets.only(right: 12),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.file(File(guncel.kapakResmi!), width: 52, height: 64, fit: BoxFit.cover, cacheWidth: 200),
-                      ),
-                    ),
-                  Expanded(
-                    child: Wrap(spacing: 8, children: [
-                      OutlinedButton.icon(
-                        onPressed: () async {
-                          final yollar = await fotografSec(kamera: false);
-                          if (yollar.isNotEmpty) await Depo.instance.kategoriKapakResmi(k.id, yollar.first);
-                        },
-                        icon: const Icon(Icons.image_outlined),
-                        label: Text(guncel.kapakResmi == null ? 'Kapağa resim koy' : 'Resmi değiştir'),
-                      ),
-                      if (guncel.kapakResmi != null)
-                        TextButton(onPressed: () => Depo.instance.kategoriKapakResmi(k.id, null), child: const Text('Kaldır')),
-                    ]),
-                  ),
-                ]),
-                const SizedBox(height: 18),
-                Text('Renk', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 8),
-                Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final c in KategoriGorunum.renkler)
-                    InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => Depo.instance.kategoriGorunumu(k.id, renk: c.toARGB32()),
-                      child: CircleAvatar(
-                        radius: 18,
-                        backgroundColor: c,
-                        child: renk.toARGB32() == c.toARGB32() ? const Icon(Icons.check, color: Colors.white) : null,
-                      ),
-                    ),
-                  if (guncel.renkDegeri != null)
-                    TextButton(
-                        onPressed: () => Depo.instance.kategoriGorunumu(k.id, renkiTemizle: true),
-                        child: const Text('Varsayılan renk')),
-                ]),
-                const SizedBox(height: 18),
-                Text('İkon', style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 8),
-                Wrap(spacing: 10, runSpacing: 10, children: [
-                  for (final e in KategoriGorunum.ikonlar.entries)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => Depo.instance.kategoriGorunumu(k.id, ikon: e.key),
-                      child: Container(
-                        width: 48,
-                        height: 48,
-                        decoration: BoxDecoration(
-                          color: guncel.ikonAnahtari == e.key ? renk.withValues(alpha: 0.3) : Renk.kart,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: guncel.ikonAnahtari == e.key ? renk : Renk.sinir),
-                        ),
-                        child: Icon(e.value, color: Renk.yazi),
-                      ),
-                    ),
-                ]),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _emoji,
-                      decoration: const InputDecoration(
-                        labelText: 'Ya da emoji',
-                        hintText: 'Klavyenin emoji düğmesiyle seç',
-                      ),
-                      onChanged: (v) {
-                        final e = KategoriGorunum.ilkEmoji(v);
-                        if (e != null) Depo.instance.kategoriGorunumu(k.id, ikon: e);
-                      },
-                    ),
-                  ),
-                  if (KategoriGorunum.emojiMi(guncel.ikonAnahtari))
-                    Padding(
-                      padding: const EdgeInsets.only(left: 12),
-                      child: Text(guncel.ikonAnahtari!, style: const TextStyle(fontSize: 28)),
-                    ),
-                ]),
-                const SizedBox(height: 16),
-                Row(children: [
-                  Flexible(
-                    child: TextButton.icon(
-                      onPressed: widget.sil,
-                      icon: Icon(Icons.delete_outline, color: Renk.hata),
-                      label: Text('Kategoriyi sil', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: Renk.hata)),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    onPressed: () async {
-                      await _adKaydet();
-                      if (context.mounted) Navigator.pop(context);
-                    },
-                    child: const Text('Tamam'),
-                  ),
-                ]),
-              ]),
-            );
-          },
-        ),
       ),
     );
   }

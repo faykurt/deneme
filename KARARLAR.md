@@ -204,3 +204,11 @@ Ayarlar ana ekranı: yapay zeka anahtarı kartı + 6 grup (Görünüm ve ses, Ya
 - Alttaki mesajlar 2 sn (düğmeliler 3 sn) kalır, uygulama renginde; düğmeli mesajlar `persist: false` ile kendiliğinden kapanır.
 - Ana sayfada "Aklında ne var?" alanı kalktı; selamın yanındaki uygulama simgesindeki düşünce balonuna dokununca not açılır.
 - Market kartı bekleyen tüm maddeleri yazar.
+
+## Aşama 6: kategori menüsü, yaprak yığını, sade Notlar
+- Kategoriye (raftaki kitap, klasör satırı) basılı tutunca menü: Adını değiştir, İkon/renk/kapak, Sil. Silerken içindeki notlar başka kategoriye taşınabilir ya da "Kategorisiz"e düşer (`Depo.kategoriSil(id, tasiHedef:)`).
+- Kategorisiz notlar rafta tek bir defter yaprağı yığını (assets/gorsel/yaprak_yigini.webp); dokununca kategorisiz notlar açılır. Rafta tek tek not kâğıdı yok.
+- Notlar sekmesi: yalnızca düz not listesi (klasör görünümü kalktı); Arşiv sağ üstteki düğmeden.
+- Ana sayfa sırası: kütüphane, öneriler + "Şu an ne yapabilirim?", market listesi.
+- Ayarlar: anahtar kartı üstten kalktı, yalnızca "Yapay zeka" grubunda.
+- Market kartı başlığı tam yazılır.

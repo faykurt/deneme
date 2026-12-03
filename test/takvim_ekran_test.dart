@@ -392,15 +392,16 @@ void main() {
     expect(find.text(ay(buAy)), findsOneWidget);
   });
 
-  testWidgets('Notlar sekmesi varsayılan olarak notların listesiyle açılır', (t) async {
+  testWidgets('Notlar sekmesi notların listesiyle açılır; klasör görünümü yok, arşiv düğmesi var', (t) async {
     ekranBoyu(t);
     await t.pumpWidget(_sar(const NotlarEkrani()));
     await t.pump();
     expect(find.text('Notlarda ara'), findsOneWidget, reason: 'liste görünümünde arama kutusu olur');
-    expect(find.text('Günlük işler'), findsNothing, reason: 'klasör listesi varsayılan olmamalı');
-    await t.tap(find.byIcon(Icons.folder_outlined));
+    expect(find.text('Günlük işler'), findsNothing);
+    expect(find.byIcon(Icons.folder_outlined), findsNothing, reason: 'klasör görünümü düğmesi kalktı');
+    await t.tap(find.byTooltip('Arşiv'));
     await t.pumpAndSettle();
-    expect(find.text('Günlük işler'), findsOneWidget, reason: 'düğmeyle klasör görünümüne geçilebilir');
+    expect(find.text('Arşiv'), findsWidgets);
   });
 
   testWidgets('Notu takvime "Kendim seçeyim" ile ekle: ekran dolu gelir, kayıtla not bağlanır', (t) async {
