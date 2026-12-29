@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>QR fotoğrafından TXT</title>
+<meta name="claude:search" content="QR kod sayfalarının fotoğraflarını okuyup içindeki uzun metin dosyasını birebir geri veren araç. Kişi telefondan fotoğrafları seçer, eksik sayfa varsa görür, metni kopyalar ya da TXT olarak kaydeder. Koyu yeşil üst bant, beyaz sonuç alanı. QR decoder, QR'dan metin, fotoğraftan TXT.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1513);--ink:light-dark(#0c1a17,#e9f2ef);--soluk:light-dark(#4b635d,#9db5af);--cizgi:light-dark(#c9d6d2,#2b403b);--yesil:light-dark(#00463c,#e6f5c8);--ters:light-dark(#fff,#00362e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,5vw,56px) max(5vw,16px)}
+.band>*{max-width:820px;margin-inline:auto}
+header{background:#00463c;color:#fff}
+h1,h2{font-family:"Inter Tight",Inter,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0 auto 12px}
+h1{font-size:clamp(32px,7vw,48px)}h2{font-size:26px;overflow-wrap:anywhere}
+header p{margin-block:0 24px}
+#sec{display:block;padding:34px 18px;border-radius:12px;background:#e6f5c8;color:#00362e;text-align:center;font-size:21px;font-weight:600;cursor:pointer}
+#sec.uzerinde{background:#ff6f59}
+#foto{position:absolute;opacity:0;width:1px;height:1px}
+#foto:focus-visible+#sec,button:focus-visible{outline:3px solid #ff6f59;outline-offset:3px}
+#durum{min-height:26px;margin:16px auto 0;font-weight:600}
+button{font:600 16px Inter,system-ui,sans-serif;min-height:46px;padding:0 20px;border-radius:8px;border:1px solid var(--yesil);background:none;color:var(--yesil);cursor:pointer}
+button.ana{background:var(--yesil);color:var(--ters)}
+.dugme{display:flex;flex-wrap:wrap;gap:10px;margin-block:16px}
+section{margin-bottom:40px}
+.sayfa{display:grid;grid-template-columns:5.5em 1fr auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--cizgi)}
+.sayfa i{height:12px;border-radius:6px;background:var(--cizgi);overflow:hidden}
+.sayfa i b{display:block;height:100%;background:var(--yesil)}
+.sayfa.eksik i b{background:#ff6f59}
+.not{color:var(--soluk)}
+textarea{width:100%;height:46vh;padding:12px;border:1px solid var(--cizgi);border-radius:8px;background:var(--bg);color:var(--ink);font:16px/1.45 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>QR fotoğrafından TXT</h1>
+  <p>QR sayfalarının fotoğraflarını seç; metin birebir geri gelir. Fotoğraflar bu cihazdan dışarı gönderilmez.</p>
+  <div><input id="foto" type="file" accept="image/*" multiple><label id="sec" for="foto">Fotoğrafları seç</label></div>
+  <p id="durum" role="status"></p>
+</header>
+<main class="band" id="sonuc"><p class="not" id="bos">Tüm sayfaları birlikte ya da tek tek ekleyebilirsin, sıra önemli değil. Birkaç QR okunamasa bile yedek kodlar eksiği tamamlar; yetmezse hangi sayfayı yeniden çekeceğin burada yazar.</p></main>
+<script>/*{{zxing}}*/</script>
+<script>/*{{codec}}*/</script>
+<script>
+{
+  const WASM = '{{wasm}}';
+  const $ = i => document.getElementById(i);
+  const t = TxtQr.Toplayici();
+  let kaydet = null;
+  if (window.claude?.use) window.claude.use('downloads').then(d => { if (d) { kaydet = (ad, v) => d.save({ filename: ad, data: new Blob([v], { type: 'text/plain' }) }); goster(); } });
+  else kaydet = (ad, v) => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([v], { type: 'text/plain' })); a.download = ad; a.click();
+  };
+
+  let hazir;
+  const motor = () => hazir ??= ZXingWASM.prepareZXingModule({
+    overrides: { wasmBinary: Uint8Array.from(atob(WASM), c => c.charCodeAt(0)).buffer }, fireImmediately: true });
+
+  async function resim(f) {
+    const u = URL.createObjectURL(f);
+    try {
+      const im = new Image(); im.src = u; await im.decode();
+      return im;
+    } finally { setTimeout(() => URL.revokeObjectURL(u), 1000); }
+  }
+  // Resmin bir bölgesini istenen ölçekte piksellere çevir (telefon sınırı: ~16 MP)
+  function kes(im, x, y, w, h, olcek) {
+    const o = Math.min(olcek, Math.sqrt(16e6 / (w * h))), c = document.createElement('canvas');
+    c.width = Math.round(w * o); c.height = Math.round(h * o);
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingQuality = 'high'; g.drawImage(im, x, y, w, h, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height); c.width = 0; return d;
+  }
+  // Sırayla daha zahmetli denemeler; sayfadaki kodların hepsi bulununca durur
+  function* denemeler(im) {
+    const w = im.naturalWidth, h = im.naturalHeight;
+    yield [kes(im, 0, 0, w, h, 1), 'LocalAverage'];
+    yield [kes(im, 0, 0, w, h, 1), 'GlobalHistogram'];
+    yield [kes(im, 0, 0, w, h, .6), 'LocalAverage'];
+    for (const [sx, sy] of [[0, 0], [.4, 0], [0, .4], [.4, .4]]) yield [kes(im, w * sx, h * sy, w * .6, h * .6, 1.6), 'LocalAverage'];
+  }
+  async function tara(im) {
+    const gorulen = new Set(); let set = null;
+    for (const [px, binarizer] of denemeler(im)) {
+      const l = await ZXingWASM.readBarcodes(px, { formats: ['QRCode'], maxNumberOfSymbols: 255, tryHarder: true, binarizer });
+      for (const r of l) {
+        if (!r.isValid) continue;
+        const s = t.ekle(r.bytes);
+        if (s) { set = s; gorulen.add(r.bytes[14] << 8 | r.bytes[15]); }
+      }
+      if (set) {
+        // Bu fotoğraftaki sayfa(lar)ın tamamı görüldüyse ya da dosya zaten çözülebiliyorsa yeter
+        const s = new Set([...gorulen].map(i => Math.floor(i / set.basina)));
+        const beklenen = [...s].reduce((a, j) => a + Math.min(set.basina, set.toplam - j * set.basina), 0);
+        if (gorulen.size >= beklenen || set.adet >= set.n) break;
+      }
+      await new Promise(r => setTimeout(r));
+    }
+    return gorulen.size;
+  }
+
+  const el = (ad, ozellik = {}, ...cocuk) => { const e = Object.assign(document.createElement(ad), ozellik); e.append(...cocuk); return e; };
+  function goster() {
+    const setler = Object.values(t.setler);
+    if (!setler.length) return;
+    $('sonuc').replaceChildren(...setler.map(s => {
+      let c = null, hata = '';
+      try { c = t.coz(s); } catch (e) { hata = e.message; }
+      if (!c) {
+        const l = t.sayfalar(s), eksik = l.filter(p => p.okunan < p.toplam);
+        return el('section', {}, el('h2', { textContent: hata || `${s.n - s.adet} QR daha gerekli` }),
+          el('p', { className: 'not', textContent: hata ? 'Fotoğrafları yeniden çekip dene.' : `Sayfa ${eksik.map(p => p.no).join(', ')} fotoğrafını ekle ya da daha yakından, yansımasız yeniden çek.` }),
+          ...l.map(p => {
+            const b = el('b'); b.style.width = 100 * p.okunan / p.toplam + '%';
+            return el('div', { className: 'sayfa' + (p.okunan < p.toplam ? ' eksik' : '') }, el('span', { textContent: 'Sayfa ' + p.no }), el('i', {}, b), el('span', { textContent: `${p.okunan}/${p.toplam}` }));
+          }));
+      }
+      const m = s.metin ??= TxtQr.metin(c.veri), ta = el('textarea', { readOnly: true, value: m, id: 'm' + s.no, spellcheck: false });
+      ta.setAttribute('aria-label', c.ad + ' içeriği');
+      const kopya = el('button', { className: 'ana', textContent: 'Metni kopyala', onclick: async () => {
+        try { await navigator.clipboard.writeText(m); kopya.textContent = 'Kopyalandı'; }
+        catch { ta.focus(); ta.select(); kopya.textContent = document.execCommand('copy') ? 'Kopyalandı' : 'Metin seçildi, elle kopyala'; }
+        setTimeout(() => kopya.textContent = 'Metni kopyala', 2500);
+      } });
+      const d = el('div', { className: 'dugme' }, kopya);
+      if (kaydet) d.append(el('button', { textContent: 'TXT olarak kaydet', onclick: async () => {
+        try { await kaydet(/\.[a-z0-9]{1,5}$/i.test(c.ad) ? c.ad : c.ad + '.txt', c.veri); } catch { $('durum').textContent = 'Kaydedilmedi; "Metni kopyala" düğmesini kullanabilirsin.'; }
+      } }));
+      return el('section', {}, el('h2', { textContent: c.ad }),
+        el('p', { className: 'not', textContent: `${m.split('\n').length.toLocaleString('tr')} satır, ${c.veri.length.toLocaleString('tr')} bayt. Doğrulama tuttu: özgün dosyayla birebir aynı.` }), d, ta);
+    }));
+  }
+
+  let sira = Promise.resolve();
+  function ekle(dosyalar) {
+    const l = [...dosyalar]; if (!l.length) return;
+    sira = sira.then(async () => {
+      let bos = [];
+      try {
+        $('durum').textContent = 'Okuyucu hazırlanıyor…'; await motor();
+        for (const [i, f] of l.entries()) {
+          $('durum').textContent = `Fotoğraf ${i + 1}/${l.length} okunuyor…`;
+          await new Promise(r => setTimeout(r, 30));
+          let n = 0; try { n = await tara(await resim(f)); } catch (e) { console.error(e); }
+          if (!n) bos.push(f.name || 'fotoğraf ' + (i + 1));
+          goster();
+        }
+        $('durum').textContent = bos.length ? `QR bulunamadı: ${bos.join(', ')}` : `${l.length} fotoğraf okundu.`;
+      } catch (e) { console.error(e); $('durum').textContent = 'Okuyucu bu tarayıcıda açılamadı: ' + e.message; }
+    });
+  }
+  $('foto').onchange = e => { ekle(e.target.files); e.target.value = ''; };
+  addEventListener('dragover', e => { e.preventDefault(); $('sec').className = 'uzerinde'; });
+  addEventListener('dragleave', () => $('sec').className = '');
+  addEventListener('drop', e => { e.preventDefault(); $('sec').className = ''; ekle(e.dataTransfer.files); });
+  addEventListener('paste', e => ekle(e.clipboardData.files));
+}
+</script>
+</body>
+</html>

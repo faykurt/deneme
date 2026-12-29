@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TXT'yi QR'a çevir</title>
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#fff;color:#0c1a17;font:16px/1.5 "Segoe UI",system-ui,Arial,sans-serif}
+button,select{font:inherit;min-height:40px;padding:0 14px;border:1px solid #00463c;border-radius:6px;background:#fff;color:#00463c;cursor:pointer}
+button.ana{background:#00463c;color:#fff}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #ff6f59;outline-offset:2px}
+#giris{max-width:760px;margin:0 auto;padding:6vh 24px 40px}
+h1{font-size:38px;line-height:1.1;margin:0 0 12px}
+#birak{display:block;margin:28px 0 14px;padding:44px 20px;border-radius:10px;background:#00463c;color:#fff;text-align:center;font-size:20px;cursor:pointer}
+#birak.uzerinde{background:#ff6f59;color:#0c1a17}
+#birak small{display:block;font-size:15px;opacity:.8}
+textarea{width:100%;height:130px;padding:10px;border:1px solid #9bb0ab;border-radius:6px;font:14px/1.4 Consolas,monospace}
+#durum{min-height:26px;font-weight:600}
+#durum.hata{color:#b3261e}
+li{margin:4px 0}
+#gosterim{display:none;height:100%;flex-direction:column}
+#cubuk{flex:none;height:52px;padding:0 10px;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+#no{font-size:26px;font-weight:700;margin:0 8px}
+#bilgi{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:14px;color:#48605b}
+#alan{flex:1;min-height:0;overflow:hidden}
+canvas{display:block;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<div id="giris">
+  <h1>TXT'yi QR'a çevir</h1>
+  <p>Dosya bu bilgisayardan çıkmaz, internet gerekmez. Metin sıkıştırılıp ekrana QR sayfaları olarak basılır; her sayfanın bir fotoğrafını çekersin.</p>
+  <label id="birak" for="dosya">TXT dosyasını buraya bırak ya da tıklayıp seç<small>.txt, .log, .csv, .json, her türlü metin dosyası</small></label>
+  <input id="dosya" type="file" style="position:absolute;left:-9999px">
+  <p><label for="metin">Ya da metni yapıştır:</label></p>
+  <textarea id="metin" spellcheck="false"></textarea>
+  <p><button id="cevir" class="ana" type="button">Yapıştırılan metni çevir</button></p>
+  <p id="durum" role="status"></p>
+  <ul>
+    <li>Tarayıcıyı tam ekran yap: ekran ne kadar büyükse fotoğraf o kadar azalır.</li>
+    <li>Telefonu yatay ve ekrana paralel tut; QR'ların hepsi kareye girsin, ekranda yansıma olmasın.</li>
+  </ul>
+</div>
+<div id="gosterim">
+  <div id="cubuk">
+    <button id="geri" type="button">◀ Önceki</button>
+    <span id="no"></span>
+    <button id="ileri" type="button" class="ana">Sonraki ▶</button>
+    <span id="bilgi"></span>
+    <label for="px">Kare boyu</label>
+    <select id="px">
+      <option value="2">Küçük (net çekim ister)</option>
+      <option value="3" selected>Orta (önerilen)</option>
+      <option value="4">Büyük</option>
+      <option value="6">Çok büyük (zayıf kamera)</option>
+    </select>
+    <button id="tam" type="button">Tam ekran</button>
+    <button id="yeni" type="button">Yeni dosya</button>
+  </div>
+  <div id="alan"><canvas id="tuval"></canvas></div>
+</div>
+<script>/*{{qrcode}}*/</script>
+<script>/*{{codec}}*/</script>
+<script>
+(function () {
+  'use strict';
+  function $(i) { return document.getElementById(i); }
+  var ECC = 'L', BOSLUK = 4, kutu = null, ad = '', ham = 0, plan = null, liste = [], sayfa = 0;
+
+  qrcode.stringToBytes = function (s) {
+    var a = [], i; for (i = 0; i < s.length; i++) a.push(s.charCodeAt(i) & 255); return a;
+  };
+  // Sürüm başına bayt kapasitesi (hata düzeltme L), ISO/IEC 18004
+  var KAP = [0, 17, 32, 53, 78, 106, 134, 154, 192, 230, 271, 321, 367, 425, 458, 520, 586, 644, 718, 792, 858, 929, 1003,
+    1091, 1171, 1273, 1367, 1465, 1528, 1628, 1732, 1840, 1952, 2068, 2188, 2303, 2431, 2563, 2699, 2809, 2953];
+
+  /* Ekrana en az sayfayla sığan düzeni bul; sayfa sayısı artmıyorsa kareleri büyüt. */
+  function planla(boyut, W, H, enAz) {
+    var iyi = null, px, v;
+    for (px = 14; px >= enAz; px--) for (v = 5; v <= 40; v++) {
+      var hucre = (17 + 4 * v + BOSLUK) * px;
+      var sut = Math.floor((W - BOSLUK * px) / hucre), sat = Math.floor((H - BOSLUK * px) / hucre), b = Math.min(sut * sat, 255);
+      if (b < 1) continue;
+      var boy = KAP[v] - TxtQr.BASLIK, n = Math.ceil(boyut / boy);
+      var gerek = n < 2 || n > 240 ? n : n + Math.max(1, Math.ceil(n * 0.05));
+      var s = Math.ceil(gerek / b), pay = b * s / n;
+      if (!iyi || s < iyi.sayfa || s === iyi.sayfa && px === iyi.px && pay > iyi.pay)
+        iyi = { px: px, v: v, sut: sut, sat: sat, basina: b, boy: boy, sayfa: s, pay: pay };
+    }
+    return iyi;
+  }
+
+  function duzenle() {
+    if (!kutu) return;
+    var d = window.devicePixelRatio || 1, W = Math.floor($('alan').clientWidth * d), H = Math.floor($('alan').clientHeight * d);
+    // Fotoğrafta kare başına düşen piksel, karenin ekran genişliğine oranına bağlı: seçilen boy 1920 piksellik ekrana göredir
+    plan = planla(kutu.length, W, H, Math.max(2, Math.round(+$('px').value * W / 1920)));
+    if (!plan) { $('bilgi').textContent = 'Pencere çok küçük, büyüt.'; return; }
+    liste = TxtQr.parcala(kutu, plan.boy, plan.basina, plan.sayfa);
+    plan.W = W; plan.H = H; plan.d = d; sayfa = 0;
+    ciz();
+  }
+
+  function ciz() {
+    var c = $('tuval'), g, i, x, y, k, p = plan;
+    c.width = p.W; c.height = p.H; c.style.width = p.W / p.d + 'px'; c.style.height = p.H / p.d + 'px';
+    g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, p.W, p.H); g.fillStyle = '#000';
+    var mod = 17 + 4 * p.v, hucre = (mod + BOSLUK) * p.px;
+    // Artan boşluğu kodların arasına eşit dağıt
+    var bx = Math.floor((p.W - p.sut * mod * p.px) / (p.sut + 1)), by = Math.floor((p.H - p.sat * mod * p.px) / (p.sat + 1));
+    for (k = 0; k < p.basina; k++) {
+      var veri = liste[sayfa * p.basina + k]; if (!veri) break;
+      var s = ''; for (i = 0; i < veri.length; i++) s += String.fromCharCode(veri[i]);
+      var q = qrcode(p.v, ECC); q.addData(s, 'Byte'); q.make();
+      var ox = bx + (k % p.sut) * (mod * p.px + bx), oy = by + Math.floor(k / p.sut) * (mod * p.px + by);
+      for (y = 0; y < mod; y++) for (x = 0; x < mod; x++) if (q.isDark(y, x)) g.fillRect(ox + x * p.px, oy + y * p.px, p.px, p.px);
+    }
+    var n = p.sayfa;
+    $('no').textContent = (sayfa + 1) + ' / ' + n;
+    $('geri').disabled = sayfa === 0; $('ileri').disabled = sayfa === n - 1;
+    $('bilgi').textContent = n + ' fotoğraf çek · ' + ad + ' · ' + kb(ham) + ' → ' + kb(kutu.length);
+    $('bilgi').title = $('bilgi').textContent;
+  }
+  function kb(n) { return n < 1024 ? n + ' bayt' : (n / 1024).toFixed(1).replace('.', ',') + ' KB'; }
+  function durum(m, hata) { $('durum').textContent = m; $('durum').className = hata ? 'hata' : ''; }
+
+  function baslat(isim, veri) {
+    if (!veri.length) { durum('Dosya boş.', true); return; }
+    durum(kb(veri.length) + ' sıkıştırılıyor, bekle…');
+    setTimeout(function () {
+      try {
+        kutu = TxtQr.kutula(isim, veri); ad = isim; ham = veri.length;
+        $('giris').style.display = 'none'; $('gosterim').style.display = 'flex'; durum('');
+        duzenle();
+      } catch (e) { kutu = null; durum('Olmadı: ' + e.message, true); }
+    }, 50);
+  }
+  function oku(f) {
+    if (!f) return;
+    var r = new FileReader();
+    r.onload = function () { baslat(f.name, new Uint8Array(r.result)); };
+    r.onerror = function () { durum('Dosya okunamadı.', true); };
+    r.readAsArrayBuffer(f);
+  }
+  function git(n) { if (plan && n >= 0 && n < plan.sayfa) { sayfa = n; ciz(); } }
+
+  $('dosya').onchange = function () { oku(this.files[0]); this.value = ''; };
+  $('cevir').onclick = function () { baslat('metin.txt', TxtQr.utf8($('metin').value)); };
+  $('geri').onclick = function () { git(sayfa - 1); };
+  $('ileri').onclick = function () { git(sayfa + 1); };
+  $('px').onchange = duzenle;
+  $('yeni').onclick = function () { kutu = plan = null; $('gosterim').style.display = 'none'; $('giris').style.display = ''; };
+  $('tam').onclick = function () {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+  };
+  if (!document.documentElement.requestFullscreen) $('tam').style.display = 'none';
+  document.onkeydown = function (e) {
+    if (!plan || e.target.tagName === 'SELECT') return;
+    if (e.keyCode === 37 || e.keyCode === 33) git(sayfa - 1);
+    if (e.keyCode === 39 || e.keyCode === 34) git(sayfa + 1);
+  };
+  document.ondragover = function (e) { e.preventDefault(); $('birak').className = 'uzerinde'; };
+  document.ondragleave = function () { $('birak').className = ''; };
+  document.ondrop = function (e) { e.preventDefault(); $('birak').className = ''; oku(e.dataTransfer.files[0]); };
+  var z; window.onresize = function () { clearTimeout(z); z = setTimeout(duzenle, 200); };
+})();
+</script>
+</body>
+</html>
