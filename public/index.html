@@ -25,10 +25,11 @@ h1 em{font-style:normal;color:#ffc9cf;font-family:Figtree,Arial,sans-serif;font-
 .h{display:flex;flex-wrap:wrap;width:100%;height:100%;align-content:flex-start}
 .h div{padding:.6vh}.h p{margin:0;height:100%;border-radius:1.4vh;background:#7c0a21;color:#ffc9cf;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
 .h b{font:800 5vh/1.1 Unbounded,Arial,sans-serif}.h small{font-size:2.5vh;font-weight:800;white-space:nowrap}
-.h .s{color:#17090c}.h .z{border:.9vh solid #17090c}.h .z small{background:#17090c;color:#fff6f1;align-self:stretch;margin-bottom:-.3vh}
-.ac{font-size:2.6vh;margin-bottom:1vh}.ac span{display:inline-block;width:2.4vh;height:2.4vh;border-radius:.5vh;margin:0 1vh 0 3vw;vertical-align:-.3vh}
+.h p{position:relative}.h u{position:absolute;top:.6vh;right:.6vh;margin:0}.h .s{color:#17090c}.h .so{opacity:.35}
+u{display:inline-block;text-decoration:none;background:#17090c;color:#fff6f1;border-radius:3vh;min-width:2.9vh;padding:0 .7vh;margin-left:.6vh;text-align:center;font-weight:800}
+.sl{font-size:4.6vh;white-space:nowrap}.sa{margin:.6vh 0 1.2vh;font-size:3vh;min-height:4vh}
 .t{width:100%}.t div{display:flex;align-items:center;border-bottom:2px solid #7c0a21;text-align:left}.t b{width:34vh;font-size:4vh;font-weight:800;white-space:nowrap;overflow:hidden}.t p{flex:1;margin:0}.t em{font-style:normal;font-size:2.8vh;color:#ffc9cf}
-.n{display:inline-block;background:#fff6f1;color:#17090c;border-radius:.8vh;padding:.2vh 1.3vh;margin-right:1vh;font-weight:800;font-size:3.4vh}.n.z{border:.6vh solid #17090c;padding:0 .8vh}
+.n{display:inline-block;background:#fff6f1;color:#17090c;border-radius:.8vh;padding:.2vh 1.3vh;margin-right:1vh;font-weight:800;font-size:3.4vh}
 </style></head><body>
 <h1 id="b">Yılbaşı gecesi</h1><div id="m">Bağlanıyor</div><div id="g"></div>
 <script src="/ortak.js"></script>
@@ -128,23 +129,41 @@ oreo:function(o){
   var w=o.asama==='kazandi'?[o.kazanan[o.t]]:o.kazanan;
   return '<p class="k">'+(o.asama==='kazandi'?(o.t+1)+'. turun kazananı':'Oreo Yemece kazananları')+'</p><div class="wn">'+w.map(function(c){return '<span>'+ad(c)+'</span>'}).join('')+'</div>';
 }};
-function hediyeler(){
-  var h=A.hediye,n=h.toplam,en=innerWidth*.92,boy=innerHeight*.80,c=1,i,s='';
+function rozet(ad){var c=A.hediye.calindi&&A.hediye.calindi[ad];return c?'<u>'+c+'</u>':''}
+function hediyeler(yuk,soluk){
+  var h=A.hediye,n=h.toplam,en=innerWidth*.92,boy=innerHeight*yuk/100,c=1,i,s='';
   if(!n)return '<div class="bb uz">Hediyeler hazırlanıyor</div>';
   while(en/c>boy/Math.ceil(n/c)*1.45)c++;
-  for(i=1;i<=n;i++){var k=h.sahip[i],z=h.zimmet[i];s+='<div style="width:'+100/c+'%;height:'+100/Math.ceil(n/c)+'%"><p class="'+(k?'s':'')+(z?' z':'')+'"'+(k?' style="background:'+renk(A.kisiler,k)+'"':'')+'><b>'+i+'</b>'+(k?'<small>'+esc(k)+'</small>':'')+'</p></div>'}
-  return '<div class="ac"><span style="background:#7c0a21"></span>Boşta<span style="background:#fff;border:.6vh solid #17090c"></span>Siyah çerçeveli: zimmetli, alınamaz</div><div class="h" style="height:80vh">'+s+'</div>';
+  for(i=1;i<=n;i++){var k=h.sahip[i];s+='<div style="width:'+100/c+'%;height:'+100/Math.ceil(n/c)+'%"><p class="'+(k?'s':'')+(k&&soluk&&soluk(k)?' so':'')+'"'+(k?' style="background:'+renk(A.kisiler,k)+'"':'')+'><b>'+i+'</b>'+(k?'<small>'+esc(k)+rozet(k)+'</small>':'')+'</p></div>'}
+  return '<div class="h" style="height:'+yuk+'vh">'+s+'</div>';
+}
+function slot(){
+  var s=A.slot,d=s.don,c=s.calinan,kim=s.sira[s.t],g=c[s.g||0],ust,alt='';
+  if(s.asama==='sira'){ust='Slot sırası';alt=s.sira.map(esc).join(', ')}
+  else if(s.asama==='cevir'){
+    ust='Sırada: '+esc(kim);
+    if(s.t+1<s.sira.length)alt='Sonra: '+s.sira.slice(s.t+1).map(esc).join(', ');
+    if(d)ust=null;
+    if(s.caldi){ust=esc(s.caldi.kime)+', '+esc(s.caldi.kimden)+' kişisinden '+s.caldi.no+' numarayı çaldı!'}
+  }else if(s.asama==='ozet'){ust='Çalınan hediyeler';alt=c.map(function(x){return x.no+' numara: '+esc(x.kimden)+' → '+esc(x.kime)}).join(' &nbsp; ')}
+  else{
+    ust=esc(g.kimden)+' '+g.no+' numarayı geri almak için sırada';alt='Kalan hakkı: '+(g.hak-g.kul);
+    if(g.geri)alt=esc(g.kime)+' sonraki slotta 1 ek hak kazandı',ust=esc(g.kimden)+' '+g.no+' numarayı geri aldı!';else if(d)ust=null;
+  }
+  if(ust===null)T=function(){yaz('sl',!slotBitti(d)?d.kim+' çeviriyor':d.kim+(d.tuttu?' TUTTURDU!':' tutturamadı'))};
+  return '<div class="b sl sari" id="sl">'+(ust||'')+'</div><p class="k sa">'+alt+'</p>'+hediyeler(66,s.asama==='cevir'?function(k){return slotKorunan(s,k)}:null);
 }
 function tablo(){
   var h=A.hediye,k=A.kisiler,b=Math.min(9,82/Math.max(1,k.length));
-  return '<div class="t">'+k.map(function(p){var s='',i,g=0;for(i=1;i<=h.toplam;i++)if(h.sahip[i]===p.ad)s+='<span class="n'+(h.zimmet[i]?' z':'')+'" style="background:'+renk(A.kisiler,p.ad)+'">'+i+'</span>';
+  return '<div class="t">'+k.map(function(p){var s='',i,g=0;for(i=1;i<=h.toplam;i++)if(h.sahip[i]===p.ad)s+='<span class="n" style="background:'+renk(A.kisiler,p.ad)+'">'+i+'</span>';
     Object.keys(A.sonuc).forEach(function(o){g+=A.sonuc[o].filter(function(n){return n===p.ad}).length});
-    return '<div style="height:'+b+'vh"><b>'+esc(p.ad)+'</b><p>'+(s||'<em>Henüz hediyesi yok</em>')+'</p>'+(g?'<em>'+g+' galibiyet</em>':'')+'</div>'}).join('')+'</div>';
+    return '<div style="height:'+b+'vh"><b>'+esc(p.ad)+rozet(p.ad)+'</b><p>'+(s||'<em>Henüz hediyesi yok</em>')+'</p>'+(g?'<em>'+g+' galibiyet</em>':'')+'</div>'}).join('')+'</div>';
 }
 function ciz(){
   T=null;var id=A.aktif,o=id&&A.oyunlar[id],b='Yılbaşı gecesi',s;
   if(!A.kisiler||!A.kisiler.length){$('g').innerHTML='<div class="bb uz">Yılbaşı gecesi</div><p class="k">İsimler kumandadan girilince başlıyoruz</p>';$('b').textContent='';return}
-  if(A.ekran==='hediye'){b='Hediyeler';s=hediyeler()}
+  if(A.ekran==='hediye'){b='Hediyeler';s=hediyeler(82)}
+  else if(A.ekran==='slot'&&A.slot){b='Slot';s=slot()}
   else if(A.ekran==='cark'){b='Çark';s=A.cark?carkli():'<div class="bb uz">Çark hazırlanıyor</div>'}
   else if(A.ekran==='oyun'&&o){b=oyunAdi(id);s=G[id](o)}
   else s=tablo();
