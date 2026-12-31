@@ -33,8 +33,8 @@ nav button{flex:1;border-radius:0;padding:8px 4px}nav button:first-child{border-
 .kel{font-size:44px;min-height:110px;display:flex;align-items:center;justify-content:center}
 canvas{display:block;width:min(74vw,300px);height:min(74vw,300px);margin:10px auto}
 .hg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.hg button{padding:6px 2px;min-height:62px;line-height:1.15;font-size:20px;background:#ffe14d;color:#17090c;overflow:hidden}.hg small{display:block;font-size:13px;white-space:nowrap}
-.hg .s{background:#7c0a21;color:#fff6f1}.hg .z{background:#17090c;color:#fff6f1}.hg [aria-pressed=true]{outline:4px solid #fff}
+.hg button{padding:6px 2px;min-height:62px;line-height:1.15;font-size:20px;background:#7c0a21;color:#ffc9cf;overflow:hidden}.hg small{display:block;font-size:13px;white-space:nowrap}
+.hg .s{color:#17090c}.hg .z{border:4px solid #17090c;padding:2px 0 0}.hg .z small{background:#17090c;color:#fff6f1}.hg [aria-pressed=true]{outline:4px solid #fff;outline-offset:1px}.nk{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-2px}
 #alt{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#17090c;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 #alt>div{max-width:596px;margin:auto}
 #tvs{display:flex;align-items:center;margin-bottom:6px;font-size:14px}#tvs span{margin-right:8px;color:#ffc9cf;font-weight:700}#tvs button{flex:1;margin:0 2px;min-height:44px;padding:4px;font-size:14px}
@@ -311,16 +311,16 @@ function hediyeHtml(){
  const h=A.hediye;let s=`<h1>Hediyeler</h1>`;if(hed>h.toplam)hed=takas=0;
  if(!h.toplam)return s+'<p>Paketleme bitince toplam hediye sayısını gir.</p>'+btn('Hediye sayısını gir','htop',0,'go dev');
  const bosta=h.toplam-Object.keys(h.sahip).length;
- s+=`<p>${h.toplam} hediye, <b>${bosta} boşta</b> ${btn('Sayıyı değiştir','htop',0)}</p><p class="k">Numaraya dokun, sonra ne yapacağını seç.</p><div class="hg">`;
- for(let i=1;i<=h.toplam;i++){const k=h.sahip[i];s+=`<button data-a="hsec" data-x="${i}" class="${h.zimmet[i]?'z':k?'s':''}" aria-pressed="${hed===i||takas===i}">${i}<small>${k?esc(k):'boşta'}</small></button>`}
+ s+=`<p>${h.toplam} hediye, <b>${bosta} boşta</b> ${btn('Sayıyı değiştir','htop',0)}</p><p class="k">Numaraya dokun, sonra ne yapacağını seç. Siyah çerçeveli olanlar zimmetli.</p><div class="hg">`;
+ for(let i=1;i<=h.toplam;i++){const k=h.sahip[i];s+=`<button data-a="hsec" data-x="${i}" class="${k?'s':''}${h.zimmet[i]?' z':''}" ${k?`style="background:${renk(A.kisiler,k)}"`:''} aria-pressed="${hed===i||takas===i}">${i}<small>${k?esc(k):'boşta'}</small></button>`}
  s+='</div><div id="hp">';
  if(hed&&!takas){const k=h.sahip[hed],z=h.zimmet[hed];
   s+=`<div class="ku"><p style="font-size:19px"><b>${hed} numara</b>: ${k?esc(k)+(z?' (zimmetli)':''):'boşta'}</p>`;
   if(z)s+='<p class="k">Zimmetli hediye alınamaz. Değiştirmek için önce zimmeti kaldır.</p>'+btn('Zimmeti kaldır','hkilit',0);
-  else{s+=(k?'':`<p>${btn('Zimmetli olarak ver: '+(zim?'evet':'hayır'),'hzim',0,'',`aria-pressed="${zim}"`)}</p>`)+`<p>${k?'Kime geçsin?':'Kime verilsin?'}</p>`+sira(adlar().filter(n=>n!==k).map(n=>btn(n,'hver',n,'go')).join(''));
+  else{s+=(k?'':`<p>${btn('Zimmetli olarak ver: '+(zim?'evet':'hayır'),'hzim',0,'',`aria-pressed="${zim}"`)}</p>`)+`<p>${k?'Kime geçsin?':'Kime verilsin?'}</p>`+sira(adlar().filter(n=>n!==k).map(n=>btn(n,'hver',n,'go',`style="background:${renk(A.kisiler,n)}"`)).join(''));
    if(k)s+='<br>'+sira(btn('Takas et','htakas',0)+btn('Zimmetle','hkilit',0)+btn('Boşa çıkar','hbos',0))}
   s+='</div>'}
- s+='</div><h2>Kimde ne var?</h2><div class="ku">'+A.kisiler.map(p=>{const l=[];for(let i=1;i<=h.toplam;i++)if(h.sahip[i]===p.ad)l.push(i+(h.zimmet[i]?' (zimmet)':''));return `<div class="sat"><b>${esc(p.ad)}</b><span>${l.join(', ')||'yok'}</span></div>`}).join('')+'</div>';
+ s+='</div><h2>Kimde ne var?</h2><div class="ku">'+A.kisiler.map(p=>{const l=[];for(let i=1;i<=h.toplam;i++)if(h.sahip[i]===p.ad)l.push(i+(h.zimmet[i]?' (zimmet)':''));return `<div class="sat"><b><span class="nk" style="background:${renk(A.kisiler,p.ad)}"></span>${esc(p.ad)}</b><span>${l.join(', ')||'yok'}</span></div>`}).join('')+'</div>';
  return s;
 }
 function ciz(){
