@@ -1,5 +1,5 @@
 // TV ve kumandanın ortak kodu. Eski TV tarayıcıları için sade JavaScript.
-var CARK_MS = 5000, CARK_BEKLE = 1200, KELIME_MS = 4000, KELIME_N = 16, SISE_MS = 120000, YAKALA_MS = 60000, GIZLI_MIN = 90000, GIZLI_MAX = 180000, GERI_MS = 4000, KILIT_MS = 400, SLOT_MS = 2800, SLOT_SANS = .25;
+var CARK_MS = 5000, CARK_BEKLE = 1200, KELIME_MS = 4000, KELIME_N = 16, SISE_MS = 120000, YAKALA_MS = 60000, GIZLI_MIN = 90000, GIZLI_MAX = 180000, GERI_MS = 4000, KILIT_MS = 400;
 var OYUNLAR = [
   ['perde', 'Perde Oyunu'], ['ciz', 'Çizdiğini Hatırla'], ['sise', 'Şişe Sıralamaca'], ['yakala', 'Attığını Yakala'],
   ['top', 'Tabağın Altındaki Renkli Top'], ['harf', 'Harfle Eşya Bul'], ['vur', 'Gözü Kapalı Vur'], ['oreo', 'Oreo Yemece']];
@@ -33,8 +33,6 @@ function yakalaSirala(o) {
   return a;
 }
 
-// Slot: d = {kim, basla, sure, tuttu, r:[a,b,c]}
-function slotBitti(d) { return !!d && simdi() >= d.basla + d.sure; }
 // Bu turda bir kez çalınan ve yeni çalan kişiden tekrar çalınamaz.
 function slotKorunan(s, ad) { return s.calinan.some(function (c) { return c.kimden === ad || c.kime === ad; }); }
 function carkBitti(c) { return simdi() >= c.basla + c.sure; }

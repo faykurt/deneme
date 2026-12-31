@@ -36,7 +36,6 @@ canvas{display:block;width:min(74vw,300px);height:min(74vw,300px);margin:10px au
 .hg button{padding:6px 2px;min-height:62px;line-height:1.15;font-size:20px;background:#7c0a21;color:#ffc9cf;overflow:hidden}.hg small{display:block;font-size:13px;white-space:nowrap}
 .hg button{position:relative}.hg u{position:absolute;top:3px;right:3px;font-size:13px;line-height:18px;min-width:18px}.hg .s{color:#17090c}.hg [aria-pressed=true]{outline:4px solid #fff;outline-offset:1px}.nk{display:inline-block;width:16px;height:16px;border-radius:4px;margin-right:8px;vertical-align:-2px}
 u{display:inline-block;text-decoration:none;background:#17090c;color:#fff6f1;border-radius:9px;min-width:16px;padding:0 4px;margin-left:3px}
-.mk{display:flex;margin:12px -5px}.mk div{flex:1;margin:0 5px;background:#fff6f1;border-radius:14px;padding:12px;aspect-ratio:1}.mk svg{display:block;width:100%;height:100%}
 #alt{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#17090c;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
 #alt>div{max-width:596px;margin:auto}
 #tvs{display:flex;align-items:center;margin-bottom:6px;font-size:14px}#tvs span{margin-right:8px;color:#ffc9cf;font-weight:700}#tvs button{flex:1;margin:0 2px;min-height:44px;padding:4px;font-size:14px}
@@ -82,7 +81,7 @@ const kopya=x=>JSON.parse(JSON.stringify(x));
 function al(j){rev=j.rev;A=Object.assign(bos(),j.acik);delete A.hediye.zimmet;A.hediye.calindi=A.hediye.calindi||{};A.hediye.hak=A.hediye.hak||{};S=j.gizli||{}}
 // Ekran değişince kısa süre dokunuş alınmaz: çift dokunuş yeni ekrandaki düğmeye basmasın.
 let kilit=0;
-const ekranAnahtari=()=>{const o=O()||{};return [A.aktif,o.asama,o.t,o.tur,A.slot&&[A.slot.asama,A.slot.t,A.slot.g,!!A.slot.don,!!A.slot.caldi]].join()};
+const ekranAnahtari=()=>{const o=O()||{};return [A.aktif,o.asama,o.t,o.tur,A.slot&&[A.slot.asama,A.slot.t,A.slot.g,A.slot.g in A.slot.calinan&&A.slot.calinan[A.slot.g].kul,!!A.slot.don,!!A.slot.caldi]].join()};
 function degis(ad,fn){const once=ekranAnahtari();gecmis.push({ad,A:kopya(A),S:kopya(S)});if(gecmis.length>40)gecmis.shift();fn();if(ekranAnahtari()!==once)kilit=Date.now()+KILIT_MS;kirli=true;ciz();bosalt()}
 async function bosalt(){
  if(mesgul||!(istek||kirli))return;mesgul=true;
@@ -305,12 +304,13 @@ const E={
  slotac(id){sekme='slot';hed=takas=0;degis('Slota geçildi',()=>{A.slot={oyun:id,asama:'sira',sira:karistir(haric(A.sonuc[id]).concat(...Object.entries(A.hediye.hak).map(([n,k])=>Array(k).fill(n)))),t:0,g:0,calinan:[],don:null,caldi:null};A.ekran='slot'});scrollTo(0,0)},
  slkar(){sl('Slot sırası karıştırıldı',s=>{s.sira=karistir(s.sira)})},
  slbas(){sl('Slot başladı',s=>{A.hediye.hak={};s.asama=s.sira.length?'cevir':'ozet'})},
- slcevir(kim){sl(kim+' slot çevirdi',s=>{s.don=cevirSlot(kim);s.caldi=null;if(s.asama==='geri')s.calinan[s.g].kul++})},
+ // Oyun masada oynanır; burada yalnızca sonucu girilir
+ slevet(){const s=A.slot,geri=s.asama==='geri',kim=geri?s.calinan[s.g].kimden:s.sira[s.t];hed=0;sl(kim+' kazandı',s=>{s.onceki='';if(geri){const c=s.calinan[s.g],h=A.hediye;c.kul++;c.geri=true;h.sahip[c.no]=c.kimden;h.hak[c.kime]=(h.hak[c.kime]||0)+1}else s.don={kim}})},
+ slhayir(){const s=A.slot,geri=s.asama==='geri',kim=geri?s.calinan[s.g].kimden:s.sira[s.t];hed=0;sl(kim+' kazanamadı',s=>{const c=s.calinan[s.g];s.onceki=kim+' kazanamadı';if(!geri||++c.kul>=c.hak)ilerle(s)})},
  slsec(n){hed=hed===n?0:n;ciz();if(hed)$('hp').scrollIntoView({block:'nearest'})},
  slcal(n){cal(hed,n)},
- slsonra(){hed=0;sl('Sıradaki kişi',s=>{s.don=s.caldi=null;if(s.asama==='cevir'){if(++s.t>=s.sira.length)s.asama='ozet'}else if(s.g+1<s.calinan.length)s.g++;else s.asama='ozet',s.bitti=true})},
- slgeri(){sl('Geri alma başladı',s=>{s.asama='geri';s.g=0;s.don=s.caldi=null})},
- slver(){sl('Hediye geri alındı',s=>{const c=s.calinan[s.g];c.geri=true;A.hediye.sahip[c.no]=c.kimden;A.hediye.hak[c.kime]=(A.hediye.hak[c.kime]||0)+1})},
+ slsonra(){hed=0;sl('Sıradaki kişi',s=>{s.onceki='';ilerle(s)})},
+ slgeri(){sl('Geri alma başladı',s=>{s.asama='geri';s.g=0;s.don=s.caldi=null;s.onceki=''})},
  slbitir(){sekme='oyun';degis('Slot bitti',()=>{const o=A.oyunlar[A.slot.oyun];if(o)o.slot=true;A.slot=null;A.aktif='';A.ekran='hediye'});scrollTo(0,0)},
  async slvaz(){if(await sor('Slot yarıda kapatılsın mı? El değiştiren hediyeler öyle kalır.',null))degis('Slot kapatıldı',()=>{A.slot=null;A.ekran='hediye'})},
  htakas(){takas=hed;durum('Şimdi takas edilecek ikinci hediyeye dokun');ciz()},
@@ -326,11 +326,8 @@ const listeYaz=()=>A.kisiler.filter(k=>!k.es||k.rol==='e').map(k=>k.es?k.ad+' + 
 const roz=n=>A.hediye.calindi[n]?`<u>${A.hediye.calindi[n]}</u>`:'';
 const kisiBtn=(l,a)=>sira(l.map(n=>btn(n,a,n,'go',`style="background:${renk(A.kisiler,n)}"`)).join(''));
 const sl=(ad,fn)=>A.slot&&degis(ad,()=>{A.ekran='slot';fn(A.slot)});
-function cevirSlot(kim){
- const n=SEMBOL.length,tuttu=Math.random()<SLOT_SANS;let r;
- if(tuttu){const x=Math.floor(Math.random()*n);r=[x,x,x]}else do r=[0,0,0].map(()=>Math.floor(Math.random()*n));while(r[0]===r[1]&&r[1]===r[2]);
- return {kim,tuttu,r,basla:simdi(),sure:SLOT_MS};
-}
+function ilerle(s){s.don=s.caldi=null;if(s.asama==='cevir'){if(++s.t>=s.sira.length)s.asama='ozet'}else if(s.g+1<s.calinan.length)s.g++;else{s.asama='ozet';s.bitti=true}}
+const soru=`<h2>Kazandı mı?</h2>`+sira(btn('Kazandı','slevet',0,'go dev')+btn('Kazanamadı','slhayir',0,'sec dev'),'es');
 function cal(no,kime){
  const s=A.slot,h=A.hediye,kimden=h.sahip[no];
  if(!s||s.asama!=='cevir'||!kimden||kimden===kime)return;
@@ -338,43 +335,29 @@ function cal(no,kime){
  hed=0;calan=false;durum('');sekme='slot';
  sl(`${kime}, ${no} numarayı ${kimden} kişisinden çaldı`,s=>{h.sahip[no]=kime;h.calindi[kimden]=(h.calindi[kimden]||0)+1;s.caldi={no,kimden,kime};s.calinan.push({no,kimden,kime,hak:h.calindi[kimden],kul:0,geri:false})});
 }
-const SEMBOL=['<text x="50" y="84" text-anchor="middle" font-size="96" font-weight="800" fill="#a30f2d">7</text>',
- '<path fill="#e8a800" d="M50 8l13 27 30 4-22 21 6 30-27-15-27 15 6-30L7 39l30-4z"/>',
- '<path fill="#1f8a43" d="M50 6l24 30H62l20 26H64l18 20H18l18-20H18l20-26H26z"/><path fill="#7a4a1e" d="M43 82h14v12H43z"/>',
- '<path fill="#2f7fd6" d="M12 42h76v48H12z"/><path fill="#1c5ca3" d="M8 28h84v16H8z"/><path fill="#ffe14d" d="M43 28h14v62H43zM50 28C30 28 24 8 38 8c8 0 12 12 12 20 0-8 4-20 12-20 14 0 8 20-12 20z"/>',
- '<path fill="#ff9a2e" d="M50 10c20 0 26 16 26 34 0 16 10 22 10 30H14c0-8 10-14 10-30 0-18 6-34 26-34z"/><circle cx="50" cy="84" r="9" fill="#17090c"/>'].map(x=>`<svg viewBox="0 0 100 100">${x}</svg>`);
-function makara(d){
- let son='';
- if(d&&!slotBitti(d))T=()=>{if(slotBitti(d))return ciz();const g=(simdi()-d.basla)/d.sure,a=[.5,.75,1].map((e,i)=>g>=e?d.r[i]:(Math.floor(simdi()/100)*(i+1)+i)%SEMBOL.length),k=a.join();if(k!==son){son=k;a.forEach((x,i)=>{$('m'+i).innerHTML=SEMBOL[x]})}};
- const r=d?d.r:[0,1,3];return `<div class="mk">${r.map((x,i)=>`<div id="m${i}">${d&&!slotBitti(d)?'':SEMBOL[x]}</div>`).join('')}</div>`;
-}
 function calinanHtml(s){return `<div class="ku">${s.calinan.map(c=>`<div class="sat"><b>${c.no} numara: ${esc(c.kimden)} → ${esc(c.kime)}</b><span>${c.geri?'geri aldı, '+esc(c.kime)+' +1 hak':s.bitti?esc(c.kime)+' kişisinde kaldı':c.hak+' hak'}</span></div>`).join('')}</div>`}
 function slotHtml(){
  const s=A.slot,h=A.hediye;
- if(!s){const l=OYUNLAR.filter(([k])=>A.sonuc[k]&&A.oyunlar[k]);return '<h1>Slot</h1><p>Bir oyun bitip hediyeler verilince kaybedenler burada slot çevirir.</p>'+(l.length?l.map(([k,ad])=>`<button class="o" data-a="slotac" data-x="${esc(JSON.stringify(k))}"><span>${esc(ad)}</span><small>${A.oyunlar[k].slot?'slot oynandı':'slota geç'}</small></button>`).join(''):'<p class="k">Henüz biten oyun yok.</p>')}
- const d=s.don,bitti=slotBitti(d),kapat='<h2></h2>'+btn('Slotu kapat','slvaz',0);
+ if(!s){const l=OYUNLAR.filter(([k])=>A.sonuc[k]&&A.oyunlar[k]);return '<h1>Slot</h1><p>Bir oyun bitip hediyeler verilince kaybedenler slot oynar. Oyunu masada siz oynarsınız, sonucu buraya girersin.</p>'+(l.length?l.map(([k,ad])=>`<button class="o" data-a="slotac" data-x="${esc(JSON.stringify(k))}"><span>${esc(ad)}</span><small>${A.oyunlar[k].slot?'slot oynandı':'slota geç'}</small></button>`).join(''):'<p class="k">Henüz biten oyun yok.</p>')}
+ const kapat='<h2></h2>'+btn('Slotu kapat','slvaz',0);
  let r=`<h1>Slot</h1><p class="k">${esc(oyunAdi(s.oyun))}</p>`;
- if(s.asama==='sira')return r+`<p>Kaybedenler bu sırayla çevirecek.</p>`+(Object.keys(h.hak).length?`<p class="k">Önceki turdan hakkı olanlar da eklendi: ${Object.entries(h.hak).map(([n,k])=>esc(n)+' +'+k).join(', ')}</p>`:'')+sira(btn('Karıştır','slkar',0,'go')+btn('Tamam, başla','slbas',0,'sec'),'es')+`<div class="ku">${s.sira.map((x,i)=>`<div class="sat"><b>${i+1}. ${esc(x)}</b></div>`).join('')}</div>`+kapat;
+ if(s.asama==='sira')return r+`<p>Kaybedenler bu sırayla oynayacak.</p>`+(Object.keys(h.hak).length?`<p class="k">Önceki turdan hakkı olanlar da eklendi: ${Object.entries(h.hak).map(([n,k])=>esc(n)+' +'+k).join(', ')}</p>`:'')+sira(btn('Karıştır','slkar',0,'go')+btn('Tamam, başla','slbas',0,'sec'),'es')+`<div class="ku">${s.sira.map((x,i)=>`<div class="sat"><b>${i+1}. ${esc(x)}</b></div>`).join('')}</div>`+kapat;
  if(s.asama==='ozet'){
   if(s.bitti||!s.calinan.length)return r+(s.calinan.length?'<h2>Slot bitti</h2>'+calinanHtml(s):'<h2>Bu tur kimse hediye çalmadı</h2>')+btn('Oyunlara dön','slbitir',0,'go dev');
-  return r+'<h2>Bu hediyeler çalındı</h2><p>Hediyesi çalınanlar geri almak için çevirecek.</p>'+calinanHtml(s)+btn('Geri almaya başla','slgeri',0,'go dev')+kapat}
+  return r+'<h2>Bu hediyeler çalındı</h2><p>Hediyesi çalınanlar geri almak için oynayacak.</p>'+calinanHtml(s)+btn('Geri almaya başla','slgeri',0,'go dev')+kapat}
  if(s.asama==='cevir'){
-  const kim=s.sira[s.t];r+=`<h2>${s.t+1}/${s.sira.length}: ${esc(kim)}</h2>`+makara(d);
-  const son=s.t+1>=s.sira.length?'Devam et':'Sıradaki: '+s.sira[s.t+1];
+  const kim=s.sira[s.t],son=s.t+1>=s.sira.length?'Devam et':'Sıradaki: '+s.sira[s.t+1];
+  r+=(s.onceki?`<p class="k">${esc(s.onceki)}</p>`:'')+`<p class="big" style="font-size:36px">${esc(kim)}</p><p class="k" style="text-align:center">${s.t+1}. sırada, toplam ${s.sira.length}</p>`;
   if(s.caldi)return r+`<p class="big" style="font-size:24px">${esc(s.caldi.kime)}, ${s.caldi.no} numarayı ${esc(s.caldi.kimden)} kişisinden çaldı</p>`+btn(son,'slsonra',0,'go dev')+kapat;
-  if(!d)return r+btn('Çevir','slcevir',kim,'go dev')+btn('Bu kişiyi atla','slsonra',0)+kapat;
-  if(!bitti)return r+btn('Dönüyor','slcevir',kim,'go dev','disabled')+kapat;
-  if(!d.tuttu)return r+'<p class="big" style="font-size:30px">Tutturamadı</p>'+btn(son,'slsonra',0,'go dev')+kapat;
+  if(!s.don){const kal=s.sira.slice(s.t+1);return r+soru+"<br>"+btn('Bu kişiyi atla','slsonra',0)+(kal.length?`<h2>Sonra oynayacaklar</h2><div class="ku">${kal.map((x,i)=>`<div class="sat"><b>${s.t+i+2}. ${esc(x)}</b></div>`).join('')}</div>`:'')+kapat}
   const l=Object.keys(h.sahip).map(Number).filter(i=>h.sahip[i]!==kim&&!slotKorunan(s,h.sahip[i]));if(!l.includes(hed))hed=0;
-  r+='<p class="big" style="font-size:30px;color:#ffe14d">TUTTURDU!</p>';
+  r+='<p class="big" style="font-size:30px;color:#ffe14d">Kazandı!</p>';
   if(!l.length)return r+'<p>Şu an çalınabilecek hediye yok.</p>'+btn(son,'slsonra',0,'go dev')+kapat;
-  return r+`<p>${esc(kim)} hangi hediyeyi çalıyor?</p><div class="hg">${l.map(i=>`<button data-a="slsec" data-x="${i}" class="s" style="background:${renk(A.kisiler,h.sahip[i])}" aria-pressed="${hed===i}">${i}<small>${esc(h.sahip[i])}${roz(h.sahip[i])}</small></button>`).join('')}</div><div id="hp">${hed?btn(`${hed} numarayı ${h.sahip[hed]} kişisinden çal`,'slcal',kim,'go dev'):''}</div>`+btn('Çalmadan geç','slsonra',0)+kapat}
- const c=s.calinan[s.g],son=s.g+1<s.calinan.length?'Sıradaki: '+s.calinan[s.g+1].kimden:'Slotu bitir',kalan=c.hak-c.kul;
- r+=`<h2>${esc(c.kimden)}, ${c.no} numarayı geri almaya çalışıyor</h2><p class="k">Şu an ${esc(c.kime)} kişisinde. ${c.kimden} toplam ${c.hak} kez çevirebilir, ${kalan} hakkı kaldı.</p>`+makara(d);
- if(c.geri)return r+`<p class="big" style="font-size:24px">${esc(c.kimden)} hediyesini geri aldı</p><p>${esc(c.kime)} bir sonraki oyunun slotunda 1 ek hak kazandı.</p>`+btn(son,'slsonra',0,'go dev')+kapat;
- if(d&&!bitti)return r+btn('Dönüyor','slcevir',c.kimden,'go dev','disabled')+kapat;
- if(d&&d.tuttu)return r+'<p class="big" style="font-size:30px;color:#ffe14d">TUTTURDU!</p>'+btn(`${c.no} numarayı ${c.kimden} kişisine geri ver`,'slver',0,'go dev')+kapat;
- return r+(d?'<p class="big" style="font-size:30px">Tutturamadı</p>':'')+(kalan>0?btn(d?`Tekrar çevir (${kalan} hak kaldı)`:'Çevir','slcevir',c.kimden,'go dev'):'')+(kalan>0?btn('Bu kişiyi atla','slsonra',0):btn(son,'slsonra',0,'go dev'))+kapat;
+  return r+`<p>${esc(kim)} hangi hediyeyi çalıyor?</p><div class="hg">${l.map(i=>`<button data-a="slsec" data-x="${i}" class="s" style="background:${renk(A.kisiler,h.sahip[i])}" aria-pressed="${hed===i}">${i}<small>${esc(h.sahip[i])}${roz(h.sahip[i])}</small></button>`).join('')}</div><div id="hp">${hed?btn(`${hed} numarayı ${h.sahip[hed]} kişisinden çal`,'slcal',kim,'go dev'):''}</div><br>`+btn("Çalmadan geç",'slsonra',0)+kapat}
+ const c=s.calinan[s.g],son=s.g+1<s.calinan.length?'Sıradaki: '+s.calinan[s.g+1].kimden:'Slotu bitir';
+ r+=(s.onceki?`<p class="k">${esc(s.onceki)}</p>`:'')+`<p class="big" style="font-size:36px">${esc(c.kimden)}</p><p>${c.no} numarayı <b>${esc(c.kime)}</b> kişisinden geri almak için oynuyor.</p>`;
+ if(c.geri)return r+`<p class="big" style="font-size:24px">Hediyesini geri aldı</p><p>${esc(c.kime)} bir sonraki oyunun slotunda 1 ek hak kazandı.</p>`+btn(son,'slsonra',0,'go dev')+kapat;
+ return r+`<p class="k">Hak: ${c.kul+1} / ${c.hak}</p>`+soru+"<br>"+btn('Bu kişiyi atla','slsonra',0)+kapat;
 }
 function hediyeHtml(){
  const h=A.hediye;let s=`<h1>Hediyeler</h1>`;if(hed>h.toplam)hed=takas=0;

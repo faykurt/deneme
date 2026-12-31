@@ -138,19 +138,19 @@ function hediyeler(yuk,soluk){
   return '<div class="h" style="height:'+yuk+'vh">'+s+'</div>';
 }
 function slot(){
-  var s=A.slot,d=s.don,c=s.calinan,kim=s.sira[s.t],g=c[s.g||0],ust,alt='';
+  var s=A.slot,c=s.calinan,kim=s.sira[s.t],g=c[s.g||0],ust,alt='';
   if(s.asama==='sira'){ust='Slot sırası';alt=s.sira.map(esc).join(', ')}
   else if(s.asama==='cevir'){
     ust='Sırada: '+esc(kim);
     if(s.t+1<s.sira.length)alt='Sonra: '+s.sira.slice(s.t+1).map(esc).join(', ');
-    if(d)ust=null;
+    if(s.don)ust=esc(kim)+' kazandı! Kimden çalacak?';
     if(s.caldi){ust=esc(s.caldi.kime)+', '+esc(s.caldi.kimden)+' kişisinden '+s.caldi.no+' numarayı çaldı!'}
   }else if(s.asama==='ozet'){ust='Çalınan hediyeler';alt=c.map(function(x){return x.no+' numara: '+esc(x.kimden)+' → '+esc(x.kime)}).join(' &nbsp; ')}
   else{
     ust=esc(g.kimden)+' '+g.no+' numarayı geri almak için sırada';alt='Kalan hakkı: '+(g.hak-g.kul);
-    if(g.geri)alt=esc(g.kime)+' sonraki slotta 1 ek hak kazandı',ust=esc(g.kimden)+' '+g.no+' numarayı geri aldı!';else if(d)ust=null;
+    if(g.geri)alt=esc(g.kime)+' sonraki slotta 1 ek hak kazandı',ust=esc(g.kimden)+' '+g.no+' numarayı geri aldı!';
   }
-  if(ust===null)T=function(){yaz('sl',!slotBitti(d)?d.kim+' çeviriyor':d.kim+(d.tuttu?' TUTTURDU!':' tutturamadı'))};
+  if(s.onceki)alt=esc(s.onceki)+(alt?' &nbsp; '+alt:'');
   return '<div class="b sl sari" id="sl">'+(ust||'')+'</div><p class="k sa">'+alt+'</p>'+hediyeler(66,s.asama==='cevir'?function(k){return slotKorunan(s,k)}:null);
 }
 function tablo(){
