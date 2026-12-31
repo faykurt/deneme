@@ -14,6 +14,9 @@ function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return '&#
 // Herkesin kendi rengi: hediyeler TV'de ve telefonda aynı renkte görünür.
 var RENK = ['#ffe14d', '#5fb8ff', '#ff9a2e', '#5ad469', '#ff9fdc', '#ffffff', '#b98cff', '#cda06a', '#35dcd0', '#b3bcc6', '#d3f26a', '#ff7f6e'];
 function renk(kisiler, ad) { for (var i = 0; i < kisiler.length; i++) if (kisiler[i].ad === ad) return RENK[i % RENK.length]; return '#fff6f1'; }
+// Paket açılınca numarası gider, hediye yazılan isimden tanınır. Örnek: "38 numarayı (figür)"
+function hediyeAdi(h, no) { return h.ad && h.ad[no] || ''; }
+function hediyeYaz(h, no, ek) { var a = hediyeAdi(h, no); return no + ' numara' + (ek || '') + (a ? ' (' + a + ')' : ''); }
 function sureYaz(ms, ondalik) {
   var t = ondalik ? Math.round(ms / 100) : Math.floor(ms / 1000) * 10, sn = Math.floor(t / 10), s = sn % 60;
   return Math.floor(sn / 60) + ':' + (s < 10 ? '0' : '') + s + (ondalik ? ',' + t % 10 : '');

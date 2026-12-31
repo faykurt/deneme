@@ -49,7 +49,9 @@ module.exports = async (req, res) => {
       }
       // Aynı istek ikinci kez geldiyse zaten yazılmıştır.
       if (d.son !== b.id) {
-        if (b.rev !== d.rev) return res.status(409).json({ hata: 'eski-surum', simdi: Date.now(), rev: d.rev, acik: d.acik, gizli: d.gizli });
+        // İki telefon aynı anda yazdıysa sürüm numarası aynı kalır; son yazan kimliği farkı gösterir.
+        const ezilmis = !!b.onceki && !!d.son && b.onceki !== d.son;
+        if (b.rev !== d.rev || ezilmis) return res.status(409).json({ hata: 'eski-surum', simdi: Date.now(), rev: d.rev, son: d.son, acik: d.acik, gizli: d.gizli });
         d = { rev: d.rev + 1, son: b.id, acik: b.acik, gizli: b.gizli };
         const yeni = JSON.stringify(d);
         if (yeni.length > 200000) return res.status(400).json({ hata: 'gecersiz-istek' });
@@ -58,7 +60,7 @@ module.exports = async (req, res) => {
       return res.status(200).json({ simdi: Date.now(), rev: d.rev });
     }
     const simdi = Date.now();
-    const yanit = { simdi, rev: d.rev, acik: d.acik };
+    const yanit = { simdi, rev: d.rev, son: d.son, acik: d.acik };
     if (yetkili) yanit.gizli = d.gizli;
     // Gizli sürenin kendisi TV'ye gitmez, yalnızca dolduğu bilgisi gider.
     else yanit.bitti = !!(d.gizli.bitis && simdi >= d.gizli.bitis);
