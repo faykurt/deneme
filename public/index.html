@@ -29,8 +29,6 @@ h1 em{font-style:normal;color:#ffc9cf;font-family:Figtree,Arial,sans-serif;font-
 .ac{font-size:2.6vh;margin-bottom:1vh}.ac span{display:inline-block;width:2.4vh;height:2.4vh;border-radius:.5vh;margin:0 1vh 0 3vw;vertical-align:-.3vh}
 .t{width:100%}.t div{display:flex;align-items:center;border-bottom:2px solid #7c0a21;text-align:left}.t b{width:34vh;font-size:4vh;font-weight:800;white-space:nowrap;overflow:hidden}.t p{flex:1;margin:0}.t em{font-style:normal;font-size:2.8vh;color:#ffc9cf}
 .n{display:inline-block;background:#fff6f1;color:#17090c;border-radius:.8vh;padding:.2vh 1.3vh;margin-right:1vh;font-weight:800;font-size:3.4vh}.n.z{background:#17090c;color:#fff6f1}
-canvas{width:74vh;height:74vh;display:block}
-.ck{flex:none;position:relative;overflow:hidden}.ck i{position:absolute;left:50%;top:0;margin-left:-3vh;border:3vh solid transparent;border-top:6vh solid #17090c;border-bottom:0}
 </style></head><body>
 <h1 id="b">Yılbaşı gecesi</h1><div id="m">Bağlanıyor</div><div id="g"></div>
 <script src="/ortak.js"></script>
@@ -49,16 +47,9 @@ function turlar(o){return '<div class="ls">'+o.esles.map(function(e,i){return '<
 // Her görünüm HTML döndürür; canlı kısımları T() her 100 ms'de günceller.
 function carkli(yan){
   var c=A.cark;
-  // Çark bir kez çizilir, dönüşü tarayıcı yapar; yavaş TV'ler böyle takılmaz.
-  var kuruldu=0;
-  T=function(){
-    var cv=$('cv');if(!cv)return;
-    if(!kuruldu){kuruldu=1;carkBoya(cv,c,0,false)}
-    if(kuruldu<2&&simdi()>=c.basla){kuruldu=2;var k=Math.max(0,c.basla+c.sure-simdi());cv.getBoundingClientRect();
-      cv.style.transition=k?'transform '+k+'ms cubic-bezier(.15,.6,.2,1)':'none';cv.style.transform='rotate('+carkAci(c)+'rad)'}
-    yaz('cs',carkBitti(c)?c.secim:'');
-  };
-  return '<div class="ver"><div class="ck"><canvas id="cv" width="640" height="640"></canvas><i></i></div><div style="padding-left:4vw"><p class="k">'+esc(c.amac||'')+'</p><div class="bb uz sari" id="cs" style="min-height:12vh"></div>'+(yan||'')+'</div></div>';
+  // Çark telefonda döner; TV'ye yalnızca sonuç yazılır.
+  T=function(){yaz('cs',carkBitti(c)?c.secim:'Çark dönüyor')};
+  return '<p class="k">'+esc(c.amac||'Çarktan çıkan')+'</p><div class="bb uz sari" id="cs"></div>'+(yan||'');
 }
 var G={
 perde:function(o){
