@@ -1,6 +1,7 @@
 // Gecenin durumu tek bir JSON olarak Redis'te durur.
-// GET: herkes isim ve puanları okur. Oyun dağılımı ve tüm yazmalar PIN ister.
-const KEY = 'yilbasi:durum';
+//   acik : TV'nin gördüğü her şey. Adresi bilen herkes okuyabilir.
+//   gizli: kelimeler, şişe sırası, gizli bitiş anı. Yalnızca PIN ile okunur.
+const KEY = 'yilbasi:v2';
 
 function env(re) {
   const k = Object.keys(process.env).find((k) => re.test(k) && process.env[k]);
@@ -25,30 +26,7 @@ async function redis(cmd) {
 function coz(s) {
   try { return s === undefined ? s : decodeURIComponent(s); } catch (e) { return ''; }
 }
-
-const temiz = (s) => String(s).trim().slice(0, 24);
-
-// Her işlem son değeri yazar; aynı istek iki kez gelse de sonuç değişmez.
-const islemler = {
-  isimler(d, b) {
-    if (!Array.isArray(b.isimler)) return false;
-    const isimler = [...new Set(b.isimler.map(temiz).filter(Boolean))].slice(0, 30);
-    d.kisiler = isimler.map((ad) => d.kisiler.find((k) => k.ad === ad) || { ad, puan: 0 });
-    for (const o of Object.keys(d.oyunlar)) d.oyunlar[o] = d.oyunlar[o].filter((ad) => isimler.includes(ad));
-  },
-  puan(d, b) {
-    const k = d.kisiler.find((k) => k.ad === b.ad);
-    if (!k || !Number.isSafeInteger(b.puan) || Math.abs(b.puan) > 99999) return false;
-    k.puan = b.puan;
-  },
-  oyun(d, b) {
-    if (!/^[a-z]{1,20}$/.test(b.oyun) || !Array.isArray(b.kisiler)) return false;
-    d.oyunlar[b.oyun] = d.kisiler.map((k) => k.ad).filter((ad) => b.kisiler.includes(ad));
-  },
-  sifirla(d) {
-    d.kisiler.forEach((k) => { k.puan = 0; });
-  },
-};
+const nesne = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -62,16 +40,29 @@ module.exports = async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'POST') return res.status(405).json({ hata: 'yontem' });
 
     const ham = await redis(['GET', KEY]);
-    const d = ham ? JSON.parse(ham) : { kisiler: [], oyunlar: {} };
+    let d = ham ? JSON.parse(ham) : { rev: 0, acik: {}, gizli: {} };
 
     if (req.method === 'POST') {
-      const b = req.body || {};
-      if (!Object.prototype.hasOwnProperty.call(islemler, b.islem) || islemler[b.islem](d, b) === false) {
+      const b = req.body;
+      if (!nesne(b) || !nesne(b.acik) || !nesne(b.gizli) || typeof b.id !== 'string') {
         return res.status(400).json({ hata: 'gecersiz-istek' });
       }
-      await redis(['SET', KEY, JSON.stringify(d)]);
+      // Aynı istek ikinci kez geldiyse zaten yazılmıştır.
+      if (d.son !== b.id) {
+        if (b.rev !== d.rev) return res.status(409).json({ hata: 'eski-surum', simdi: Date.now(), rev: d.rev, acik: d.acik, gizli: d.gizli });
+        d = { rev: d.rev + 1, son: b.id, acik: b.acik, gizli: b.gizli };
+        const yeni = JSON.stringify(d);
+        if (yeni.length > 200000) return res.status(400).json({ hata: 'gecersiz-istek' });
+        await redis(['SET', KEY, yeni]);
+      }
+      return res.status(200).json({ simdi: Date.now(), rev: d.rev });
     }
-    return res.status(200).json(yetkili ? d : { kisiler: d.kisiler });
+    const simdi = Date.now();
+    const yanit = { simdi, rev: d.rev, acik: d.acik };
+    if (yetkili) yanit.gizli = d.gizli;
+    // Gizli sürenin kendisi TV'ye gitmez, yalnızca dolduğu bilgisi gider.
+    else yanit.bitti = !!(d.gizli.bitis && simdi >= d.gizli.bitis);
+    return res.status(200).json(yanit);
   } catch (e) {
     return res.status(503).json({ hata: e.kod || 'sunucu-hatasi' });
   }
