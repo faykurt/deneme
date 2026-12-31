@@ -75,7 +75,7 @@ ciz:function(o){
       yaz('d',k<0?g:i>=KELIME_N?'Kalemleri bırakın!':(i+1)+' / '+KELIME_N)};
     return '<div class="b">'+karsi(e)+'</div><br><div class="bb sari" id="d"></div>';
   }
-  if(o.asama==='soru')return '<p class="k">'+(o.t+1)+'. tur</p><br><div class="ver">'+e.map(function(n){return '<div class="tk"><p>'+esc(n)+'</p><div class="bb sari">'+(o.skor[n]||0)+'</div></div>'}).join('')+'</div>';
+  if(o.asama==='soru'||o.asama==='berabere')return '<p class="k">'+(o.asama==='soru'?(o.t+1)+'. tur':'Berabere! Son bir kelime')+'</p><br><div class="ver">'+e.map(function(n){return '<div class="tk"><p>'+esc(n)+'</p><div class="bb sari">'+(o.skor[n]||0)+'</div></div>'}).join('')+'</div>';
   if(o.asama==='kazandi')return kazananlar((o.t+1)+'. turu kazanan',[o.kazanan[o.t]]);
   return kazananlar('Çizdiğini Hatırla kazananları',o.kazanan);
 },
@@ -163,5 +163,5 @@ function cek(){
   x.onloadend=function(){setTimeout(cek,kotu?3000:900)};x.send();
 }
 function hata(t){kotu++;if(t||kotu>2)$('m').textContent=t||'Bağlantı koptu, tekrar deneniyor'}
-cek();
+uyanikKal();cek();
 </script></body></html>

@@ -78,7 +78,10 @@ async function iste(body){
 const durum=t=>{$('st').textContent=t;$('st').hidden=!t};
 const kopya=x=>JSON.parse(JSON.stringify(x));
 function al(j){rev=j.rev;A=Object.assign(bos(),j.acik);S=j.gizli||{}}
-function degis(ad,fn){gecmis.push({ad,A:kopya(A),S:kopya(S)});if(gecmis.length>40)gecmis.shift();fn();kirli=true;ciz();bosalt()}
+// Ekran değişince kısa süre dokunuş alınmaz: çift dokunuş yeni ekrandaki düğmeye basmasın.
+let kilit=0;
+const ekranAnahtari=()=>{const o=O()||{};return [A.aktif,o.asama,o.t,o.tur].join()};
+function degis(ad,fn){const once=ekranAnahtari();gecmis.push({ad,A:kopya(A),S:kopya(S)});if(gecmis.length>40)gecmis.shift();fn();if(ekranAnahtari()!==once)kilit=Date.now()+KILIT_MS;kirli=true;ciz();bosalt()}
 async function bosalt(){
  if(mesgul||!(istek||kirli))return;mesgul=true;
  // Cevabı gelmeyen istek aynı kimlikle tekrarlanır, iki kez yazılmaz.
@@ -197,7 +200,7 @@ harf:{yeni:()=>({asama:'taslak',esles:esle(),t:0,skor:{},kazanan:[],cikti:[]}),e
  const e=o.esles[o.t];
  if(o.asama==='taslak')return eslestirici(o);
  if(o.asama==='hazir')return `<h2>${o.t+1}. tur: ${e.map(esc).join(' x ')}</h2><p class="k">İlk 3 olan kazanır.</p>`+btn('Harf üret','hharf',0,'go dev')+turHtml(o);
- if(o.asama==='oyun'){T=()=>{$('hh').textContent=simdi()<o.basla?geriSay(o.basla):o.harf};return '<p class="big" id="hh" style="font-size:84px"></p>'+e.map(n=>btn(`${n} buldu (${o.skor[n]||0})`,'hbul',n,'go dev')).join('')+btn('Harfi değiştir','hharf',1)}
+ if(o.asama==='oyun'){T=()=>{const g=simdi()<o.basla;$('hh').textContent=g?geriSay(o.basla):o.harf;document.querySelectorAll('[data-a=hbul]').forEach(b=>{b.disabled=g})};return '<p class="big" id="hh" style="font-size:84px"></p>'+e.map(n=>btn(`${n} buldu (${o.skor[n]||0})`,'hbul',n,'go dev')).join('')+btn('Harfi değiştir','hharf',1)}
  if(o.asama==='kazandi')return kazandi(o);
  return sonHtml(o.kazanan)}},
 
@@ -228,11 +231,11 @@ const siseSec=()=>{const e=(S.sise||[]).join();do S.sise=karistir([1,2,3,4]);whi
 // Kalan herkes eşi olmayan biriyle eşleşebiliyor mu?
 const olur=(sv,vr)=>!vr.length||sv.some(s=>s!==es(vr[0])&&olur(sv.filter(x=>x!==s),vr.slice(1)));
 const vurKalan=o=>rol('k').filter(x=>!o.oynayan.includes(x));
-const g=(ad,fn)=>degis(ad,()=>{A.ekran='oyun';fn(O())});
+const g=(ad,fn)=>O()&&degis(ad,()=>{A.ekran='oyun';fn(O())});
 const E={
  ac(id){degis(oyunAdi(id)+' açıldı',()=>{A.aktif=id;A.ekran='oyun';A.cark=null;if(!A.oyunlar[id])A.oyunlar[id]=OY[id].yeni()});scrollTo(0,0)},
  kapat(){degis('Oyun listesi',()=>{A.aktif='';A.ekran='tablo';A.cark=null})},
- async bastan(){if(await sor('Bu oyun silinip baştan başlasın mı?',null))degis(oyunAdi(A.aktif)+' baştan başladı',()=>{A.cark=null;S.bitis=0;delete A.sonuc[A.aktif];A.oyunlar[A.aktif]=OY[A.aktif].yeni();A.ekran='oyun'})},
+ async bastan(){const id=A.aktif;if(await sor('Bu oyun silinip baştan başlasın mı?',null))degis(oyunAdi(id)+' baştan başladı',()=>{A.aktif=id;A.cark=null;if(A.aktif==='top')S.bitis=0;delete A.sonuc[A.aktif];A.oyunlar[A.aktif]=OY[A.aktif].yeni();A.ekran='oyun'})},
  hedgec(){sekme='hediye';degis("Hediyeler TV'de",()=>{A.ekran='hediye'});scrollTo(0,0)},
  sec(x){yer(secim,x);ciz()},
  ocevir([ad,h]){g('Çark çevrildi',()=>cevir(h,ad))},
@@ -249,7 +252,7 @@ const E={
  esle(){g('Eşleşmeler karıştırıldı',o=>{o.esles=esle()})},
  estamam(){g('Eşleşmeler kesinleşti',o=>{o.asama='hazir'})},
  ayri(){g('Eş kuralı değişti',o=>{S.ayri=S.ayri===false;o.esles=esle()})},
- kazan(x){g((Array.isArray(x)?x.join(' + '):x)+' kazandı',o=>{o.kazanan[o.t]=x;o.asama='kazandi';S.bitis=0;if(A.aktif==='vur')o.oynayan.push(o.savunan,o.vuran)})},
+ kazan(x){g((Array.isArray(x)?x.join(' + '):x)+' kazandı',o=>{o.kazanan[o.t]=x;o.asama='kazandi';if(A.aktif==='top')S.bitis=0;if(A.aktif==='vur')o.oynayan.push(o.savunan,o.vuran)})},
  sonraki(n){g('Sıradaki tur',o=>{sonraki(o,n);if(A.aktif==='vur'&&o.asama==='hazir')o.asama='bekle'})},
  cbas(){g('Kelimeler başladı',o=>{kelimeSec();o.skor={};o.asama='ciz';o.basla=simdi()+GERI_MS})},
  ccev([i,n]){g(n+' bildi',o=>{o.asama='soru';if(S.cevap[i]===n)delete S.cevap[i];else S.cevap[i]=n;o.skor={};Object.values(S.cevap).forEach(x=>{o.skor[x]=(o.skor[x]||0)+1})})},
@@ -305,7 +308,7 @@ const listeYaz=()=>A.kisiler.filter(k=>!k.es||k.rol==='e').map(k=>k.es?k.ad+' + 
 
 // ---- Çizim ----
 function hediyeHtml(){
- const h=A.hediye;let s=`<h1>Hediyeler</h1>`;
+ const h=A.hediye;let s=`<h1>Hediyeler</h1>`;if(hed>h.toplam)hed=takas=0;
  if(!h.toplam)return s+'<p>Paketleme bitince toplam hediye sayısını gir.</p>'+btn('Hediye sayısını gir','htop',0,'go dev');
  const bosta=h.toplam-Object.keys(h.sahip).length;
  s+=`<p>${h.toplam} hediye, <b>${bosta} boşta</b> ${btn('Sayıyı değiştir','htop',0)}</p><p class="k">Numaraya dokun, sonra ne yapacağını seç.</p><div class="hg">`;
@@ -342,19 +345,20 @@ function ciz(){
 setInterval(()=>{if(T&&A)T()},100);
 
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b||!A)return;const d=b.dataset;
+ const b=e.target.closest('button');if(!b||!A)return;const d=b.dataset;if(d.a&&Date.now()<kilit)return;
  if(d.t){sekme=d.t;hed=takas=0;durum('');ciz();scrollTo(0,0)}
  else if(d.tv)degis('TV ekranı',()=>{A.ekran=d.tv});
  else if(d.a)E[d.a](JSON.parse(d.x));
  else if(b.id==='vaz'){duzen=false;ciz()}
- else if(b.id==='geri'){const u=gecmis.pop();if(!u)return;A=u.A;S=u.S;secim=[];hed=takas=0;kirli=true;ciz();bosalt()}
+ else if(b.id==='geri'){const u=gecmis.pop();if(!u)return;A=u.A;S=u.S;if(A.aktif==='sise'&&O()&&O().asama==='sure')O().asama='hazir';secim=[];hed=takas=0;kirli=true;ciz();bosalt()}
 });
 $('giris').addEventListener('submit',e=>{e.preventDefault();pin=$('pin').value.trim();gir()});
-$('kur').addEventListener('submit',e=>{e.preventDefault();
+$('kur').addEventListener('submit',async e=>{e.preventDefault();
  const k=[],hata=[];$('isim').value.split('\n').forEach(l=>{const p=l.split('+').map(s=>s.trim().slice(0,20)).filter(Boolean);if(p.length>2)hata.push(l);else if(p.length===2)k.push({ad:p[0],es:p[1],rol:'e'},{ad:p[1],es:p[0],rol:'k'});else if(p.length)k.push({ad:p[0],es:'',rol:'e'})});
  const ad=k.map(x=>x.ad),tekrar=ad.find((x,i)=>ad.indexOf(x)!==i),h=A.hediye,eksik=Object.values(h.sahip).find(x=>!ad.includes(x));
  const m=hata.length?'Bir satırda en fazla iki isim olabilir.':tekrar?tekrar+' iki kez yazılmış.':k.length<4?'En az 4 kişi gerekiyor.':eksik?eksik+' listede yok ama hediyesi var. Önce hediyesini boşa çıkar.':'';
- $('ke').textContent=m;if(m)return;duzen=false;
+ $('ke').textContent=m;if(m)return;
+ if(Object.keys(A.oyunlar).length&&JSON.stringify(k)!==JSON.stringify(A.kisiler)&&!await sor('İsimler değişince oyunlar baştan başlar, hediyeler kalır. Devam edilsin mi?',null))return;duzen=false;
  degis('İsimler değişti',()=>{if(JSON.stringify(k)!==JSON.stringify(A.kisiler)){A.kisiler=k;A.oyunlar={};A.sonuc={};A.aktif='';A.cark=null;A.ekran='tablo';S={}}})});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&A)cek()});
 if(pin)gir();else cik();

@@ -1,5 +1,5 @@
 // TV ve kumandanın ortak kodu. Eski TV tarayıcıları için sade JavaScript.
-var CARK_MS = 5000, CARK_BEKLE = 1200, KELIME_MS = 4000, KELIME_N = 16, SISE_MS = 120000, YAKALA_MS = 60000, GIZLI_MIN = 90000, GIZLI_MAX = 180000, GERI_MS = 4000;
+var CARK_MS = 5000, CARK_BEKLE = 1200, KELIME_MS = 4000, KELIME_N = 16, SISE_MS = 120000, YAKALA_MS = 60000, GIZLI_MIN = 90000, GIZLI_MAX = 180000, GERI_MS = 4000, KILIT_MS = 400;
 var OYUNLAR = [
   ['perde', 'Perde Oyunu'], ['ciz', 'Çizdiğini Hatırla'], ['sise', 'Şişe Sıralamaca'], ['yakala', 'Attığını Yakala'],
   ['top', 'Tabağın Altındaki Renkli Top'], ['harf', 'Harfle Eşya Bul'], ['vur', 'Gözü Kapalı Vur'], ['oreo', 'Oreo Yemece']];
@@ -48,6 +48,14 @@ function carkCiz(cv, c) {
   x.beginPath(); x.arc(r, r, r * .13, 0, 7); x.fillStyle = '#17090c'; x.fill();
   x.beginPath(); x.moveTo(r - w * .04, 0); x.lineTo(r + w * .04, 0); x.lineTo(r, w * .085); x.closePath(); x.fillStyle = '#17090c'; x.fill(); x.strokeStyle = '#fff6f1'; x.stroke();
 }
+// Uzun sürelerde ekran kendiliğinden kapanmasın (destekleyen tarayıcılarda).
+var uyanik = null;
+function uyanikKal() {
+  try { if (uyanik || document.hidden || !navigator.wakeLock) return; uyanik = true;
+    navigator.wakeLock.request('screen').then(function (k) { uyanik = k; k.addEventListener('release', function () { uyanik = null; }); }, function () { uyanik = null; }); } catch (e) { uyanik = null; }
+}
+document.addEventListener('visibilitychange', uyanikKal);
+document.addEventListener('click', uyanikKal);
 var sesC;
 function sesAc() { try { sesC = sesC || new (window.AudioContext || window.webkitAudioContext)(); if (sesC.resume) sesC.resume(); } catch (e) {} }
 function bip() {
