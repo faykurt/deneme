@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>Yılbaşı gecesi</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Unbounded:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Unbounded:wght@800&display=swap" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -21,7 +21,6 @@ h1 em{font-style:normal;color:#ffc9cf;font-family:Figtree,Arial,sans-serif;font-
 .ls{width:100%;max-width:120vh}.ls div{display:flex;align-items:center;border-bottom:2px solid #7c0a21;padding:.9vh 1.5vw;font-size:4.2vh;font-weight:800;text-align:left}
 .ls i{font-style:normal;width:8vh;color:#ffc9cf}.ls b{flex:1}.ls .on{background:#ffe14d;color:#17090c}.ls .on i{color:#17090c}.ls .es{opacity:.55}
 .sk .ls div{font-size:3.4vh;padding:.45vh 1.5vw}
-.pr{width:60vw;height:3vh;background:#7c0a21;border-radius:2vh;overflow:hidden;margin-top:4vh}.pr div{height:100%;width:0;background:#ffe14d}
 .wn{display:flex;flex-wrap:wrap;justify-content:center}.wn span{background:#ffe14d;color:#17090c;border-radius:2vh;padding:1.5vh 3vw;margin:1.5vh;font:800 7vh/1.2 Unbounded,Arial,sans-serif}.wn .e{background:#7c0a21;color:#fff6f1;font-size:5vh}
 .h{display:flex;flex-wrap:wrap;width:100%;height:100%;align-content:flex-start}
 .h div{padding:.6vh}.h p{margin:0;height:100%;border-radius:1.4vh;background:#ffe14d;color:#17090c;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
@@ -30,7 +29,8 @@ h1 em{font-style:normal;color:#ffc9cf;font-family:Figtree,Arial,sans-serif;font-
 .ac{font-size:2.6vh;margin-bottom:1vh}.ac span{display:inline-block;width:2.4vh;height:2.4vh;border-radius:.5vh;margin:0 1vh 0 3vw;vertical-align:-.3vh}
 .t{width:100%}.t div{display:flex;align-items:center;border-bottom:2px solid #7c0a21;text-align:left}.t b{width:34vh;font-size:4vh;font-weight:800;white-space:nowrap;overflow:hidden}.t p{flex:1;margin:0}.t em{font-style:normal;font-size:2.8vh;color:#ffc9cf}
 .n{display:inline-block;background:#fff6f1;color:#17090c;border-radius:.8vh;padding:.2vh 1.3vh;margin-right:1vh;font-weight:800;font-size:3.4vh}.n.z{background:#17090c;color:#fff6f1}
-canvas{width:74vh;height:74vh}
+canvas{width:74vh;height:74vh;display:block}
+.ck{flex:none;position:relative;overflow:hidden}.ck i{position:absolute;left:50%;top:0;margin-left:-3vh;border:3vh solid transparent;border-top:6vh solid #17090c;border-bottom:0}
 </style></head><body>
 <h1 id="b">Yılbaşı gecesi</h1><div id="m">Bağlanıyor</div><div id="g"></div>
 <script src="/ortak.js"></script>
@@ -49,8 +49,16 @@ function turlar(o){return '<div class="ls">'+o.esles.map(function(e,i){return '<
 // Her görünüm HTML döndürür; canlı kısımları T() her 100 ms'de günceller.
 function carkli(yan){
   var c=A.cark;
-  T=function(){var cv=$('cv');if(!cv)return;carkCiz(cv,c);yaz('cs',c.secim&&carkBitti(c)?c.secim:'')};
-  return '<div class="ver"><canvas id="cv" width="800" height="800" style="flex:none"></canvas><div style="padding-left:4vw"><p class="k">'+esc(c.amac||'')+'</p><div class="bb uz sari" id="cs" style="min-height:12vh"></div>'+(yan||'')+'</div></div>';
+  // Çark bir kez çizilir, dönüşü tarayıcı yapar; yavaş TV'ler böyle takılmaz.
+  var kuruldu=0;
+  T=function(){
+    var cv=$('cv');if(!cv)return;
+    if(!kuruldu){kuruldu=1;carkBoya(cv,c,0,false)}
+    if(kuruldu<2&&simdi()>=c.basla){kuruldu=2;var k=Math.max(0,c.basla+c.sure-simdi());cv.getBoundingClientRect();
+      cv.style.transition=k?'transform '+k+'ms cubic-bezier(.15,.6,.2,1)':'none';cv.style.transform='rotate('+carkAci(c)+'rad)'}
+    yaz('cs',carkBitti(c)?c.secim:'');
+  };
+  return '<div class="ver"><div class="ck"><canvas id="cv" width="640" height="640"></canvas><i></i></div><div style="padding-left:4vw"><p class="k">'+esc(c.amac||'')+'</p><div class="bb uz sari" id="cs" style="min-height:12vh"></div>'+(yan||'')+'</div></div>';
 }
 var G={
 perde:function(o){
@@ -73,8 +81,8 @@ ciz:function(o){
   if(o.asama==='hazir')return turlar(o);
   if(o.asama==='ciz'){
     T=function(){var g=geriSay(o.basla),k=(simdi()-o.basla)/KELIME_MS,i=Math.floor(k);
-      yaz('d',k<0?g:i>=KELIME_N?'Kalemleri bırakın!':(i+1)+' / '+KELIME_N);$('p').style.width=(k<0||i>=KELIME_N?0:(1-(k-i))*100)+'%'};
-    return '<div class="b">'+karsi(e)+'</div><br><div class="bb sari" id="d"></div><div class="pr"><div id="p"></div></div>';
+      yaz('d',k<0?g:i>=KELIME_N?'Kalemleri bırakın!':(i+1)+' / '+KELIME_N)};
+    return '<div class="b">'+karsi(e)+'</div><br><div class="bb sari" id="d"></div>';
   }
   if(o.asama==='soru')return '<p class="k">'+(o.t+1)+'. tur</p><br><div class="ver">'+e.map(function(n){return '<div class="tk"><p>'+esc(n)+'</p><div class="bb sari">'+(o.skor[n]||0)+'</div></div>'}).join('')+'</div>';
   if(o.asama==='kazandi')return kazananlar((o.t+1)+'. turu kazanan',[o.kazanan[o.t]]);
@@ -151,7 +159,7 @@ function ciz(){
   else s=tablo();
   $('b').textContent=b;$('g').innerHTML=s;if(T)T();
 }
-setInterval(function(){if(T)T()},60);
+setInterval(function(){if(T)T()},200);
 addEventListener('resize',function(){if(A)ciz()});
 document.addEventListener('click',sesAc);
 function cek(){

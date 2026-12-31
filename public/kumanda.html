@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8"><title>Kumanda</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:#a30f2d;color:#fff6f1;font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}
@@ -186,9 +186,9 @@ top:{yeni:()=>({asama:'cark',A:[],B:[],t:0,kazanan:[]}),ekran(o){
  if(o.asama==='cark')return carkOyun(o.A.length?'2. grubun lideri':'1. grubun lideri',haric(o.A));
  if(o.asama==='sec')return secHtml(o,'1. grup','2. grup');
  const g=o.t?o.B:o.A;
- if(o.asama==='hazir')return `<h2>Sıra ${o.t+1}. grupta</h2><p>${g.map(esc).join(', ')}</p><p>İlk kral: <b>${esc(g[0])}</b></p><p class="k">Sistem gizli bir süre tutacak. Ne zaman biteceğini sen de görmeyeceksin.</p>`+btn('Başlat','tbas',0,'go dev');
+ if(o.asama==='hazir')return `<h2>Sıra ${o.t+1}. grupta</h2><p>${g.map(esc).join(', ')}</p><p>İlk kral: <b>${esc(g[0])}</b></p><p class="k">Süre rastgele seçilir ve sadece telefonda görünür. Oynayanlara söyleme.</p>`+btn('Başlat','tbas',0,'go dev');
  if(o.asama==='sure'){
-  if(simdi()<S.bitis){T=()=>{if(simdi()>=S.bitis){bip();ciz()}};return `<h2>${o.t+1}. grup oynuyor</h2><p class="big" style="font-size:30px">Süre her an bitebilir</p><p class="k">Bu ekranı açık tut, bitince uyarı gelecek.</p>`+btn('Şimdi bitir','tbit',0)}
+  if(simdi()<S.bitis){T=()=>{const k=S.bitis-simdi();if(k<=0){bip();ciz()}else $('tk').textContent=sureYaz(k+999)};return `<h2>${o.t+1}. grup oynuyor</h2><p class="big" id="tk"></p><p style="text-align:center">Kalan süre TV'de görünmez, oynayanlara söyleme.</p><p class="k">Bu ekranı açık tut, bitince uyarı gelecek.</p>`+btn('Şimdi bitir','tbit',0)}
   return '<p class="big sari" style="color:#ffe14d">BİTTİ, DURUN!</p><h2>Kral kimdi?</h2>'+sira(g.map(n=>btn(n,'kazan',n,'sec')).join(''))}
  if(o.asama==='kazandi')return kazandi(o,2);
  return sonHtml(o.kazanan)}},

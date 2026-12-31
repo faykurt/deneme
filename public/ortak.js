@@ -32,10 +32,14 @@ function yakalaSirala(o) {
 
 function carkBitti(c) { return simdi() >= c.basla + c.sure; }
 function carkCiz(cv, c) {
+  var p = Math.max(0, Math.min(1, (simdi() - c.basla) / c.sure));
+  carkBoya(cv, c, carkAci(c) * (1 - Math.pow(1 - p, 3)), true);
+}
+// İbre üstte: bu kadar dönünce seçilen dilim ibrenin altına gelir.
+function carkAci(c) { return c.secim ? c.tur * 2 * Math.PI - (c.liste.indexOf(c.secim) + .5 + (c.kay || 0)) * 2 * Math.PI / c.liste.length : 0; }
+function carkBoya(cv, c, donus, ibre) {
   var n = c.liste.length, x = cv.getContext('2d'), w = cv.width, r = w / 2, dilim = 2 * Math.PI / n, i;
-  var p = Math.max(0, Math.min(1, (simdi() - c.basla) / c.sure)), e = 1 - Math.pow(1 - p, 3);
-  // İbre üstte: seçilen dilim tam oraya gelir.
-  var son = c.secim ? c.tur * 2 * Math.PI - (c.liste.indexOf(c.secim) + .5 + (c.kay || 0)) * dilim : 0, aci = son * e - Math.PI / 2;
+  var aci = donus - Math.PI / 2;
   var R = ['#ffe14d', '#fff6f1', '#ff8b9a'];
   x.clearRect(0, 0, w, w);
   for (i = 0; i < n; i++) {
@@ -46,6 +50,7 @@ function carkCiz(cv, c) {
     x.font = '800 ' + Math.round(w / 19) + 'px Figtree, Arial, sans-serif'; x.fillText(c.liste[i], r * .92, 0, r * .68); x.restore();
   }
   x.beginPath(); x.arc(r, r, r * .13, 0, 7); x.fillStyle = '#17090c'; x.fill();
+  if (!ibre) return;
   x.beginPath(); x.moveTo(r - w * .04, 0); x.lineTo(r + w * .04, 0); x.lineTo(r, w * .085); x.closePath(); x.fillStyle = '#17090c'; x.fill(); x.strokeStyle = '#fff6f1'; x.stroke();
 }
 var sesC;
