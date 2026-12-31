@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Yılbaşı gecesi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@600;800&family=Unbounded:wght@800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#a30f2d;color:#fff6f1;font:600 3vh Figtree,Arial,sans-serif}
+h1{font:800 5vh/1 Unbounded,Arial,sans-serif;margin:0;padding:3.5vh 4vw 0;height:12vh}
+#t{position:absolute;top:12vh;left:4vw;right:4vw;bottom:2vh}
+.r{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;border-top:2px solid #7c0a21;padding:0 1.5vw;transition:transform .7s,background .8s}
+.r i{font-style:normal;color:#ffc9cf;width:9vh;font-size:3.4vh}
+.r b{flex:1;font-weight:800;font-size:4.6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r span{font:800 5vh/1 Unbounded,Arial,sans-serif;transition:transform .3s}
+.r.vur{background:#ffe14d;color:#17090c;transition:transform .7s,background 0s;z-index:2}
+.r.vur i{color:#17090c}.r.vur span{transform:scale(1.35)}
+#m{position:absolute;right:4vw;top:4.5vh;font-size:2.4vh;color:#ffc9cf}
+@media(max-width:600px){.r b{font-size:3.2vh}h1{font-size:3.4vh}#m{top:8.5vh;right:auto;left:4vw;font-size:1.9vh}}
+</style></head><body>
+<h1>Yılbaşı gecesi</h1><div id="m">Bağlanıyor</div><div id="t"></div>
+<script>
+// Eski televizyon tarayıcıları için bilerek sade JavaScript.
+var rows={},T=document.getElementById('t'),M=document.getElementById('m'),bad=0;
+var HATA={'veritabani-yok':'Veritabanı henüz bağlı değil','veritabani-hatasi':'Veritabanına ulaşılamıyor'};
+function draw(ks){
+  var a=ks.map(function(k,i){return{ad:k.ad,puan:k.puan,i:i}}),names={},n=a.length,h;
+  a.sort(function(x,y){return y.puan-x.puan||x.i-y.i});
+  h=T.clientHeight/Math.max(n,1);if(h>innerHeight*.12)h=innerHeight*.12;
+  a.forEach(function(k,s){
+    var key='k'+k.ad,r=rows[key];names[key]=1;
+    if(!r){
+      r=rows[key]={e:document.createElement('div'),s:document.createElement('i'),b:document.createElement('b'),p:document.createElement('span'),v:k.puan};
+      r.e.className='r';r.e.appendChild(r.s);r.e.appendChild(r.b);r.e.appendChild(r.p);r.b.textContent=k.ad;T.appendChild(r.e);
+    }
+    r.e.style.height=h+'px';r.e.style.transform='translateY('+s*h+'px)';r.s.textContent=s+1;r.p.textContent=k.puan;
+    if(r.v!==k.puan){r.v=k.puan;r.e.className='r vur';clearTimeout(r.z);r.z=setTimeout(function(){r.e.className='r'},1800)}
+  });
+  Object.keys(rows).forEach(function(k){if(!names[k]){T.removeChild(rows[k].e);delete rows[k]}});
+  M.textContent=n?'':'İsimler kumandadan girilince burada görünecek';
+}
+function poll(){
+  var x=new XMLHttpRequest();x.open('GET','/api/state?t='+Date.now());x.timeout=8000;
+  x.onload=function(){var j={};try{j=JSON.parse(x.responseText)}catch(e){}
+    if(x.status===200&&j.kisiler){bad=0;draw(j.kisiler)}else fail(HATA[j.hata])};
+  x.onerror=x.ontimeout=function(){fail()};
+  x.onloadend=function(){setTimeout(poll,bad?3000:1000)};x.send();
+}
+function fail(t){bad++;if(t||bad>2)M.textContent=t||'Bağlantı koptu, tekrar deneniyor'}
+poll();
+</script></body></html>

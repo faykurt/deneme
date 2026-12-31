@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8"><title>Kumanda</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#a30f2d;color:#fff6f1;font:500 16px/1.4 Figtree,system-ui,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea{font:inherit;color:inherit;border:0;border-radius:10px;min-height:44px;padding:8px 14px}
+button{background:#7c0a21;font-weight:700;touch-action:manipulation}
+input,textarea{background:#fff;color:#17090c;width:100%;font-size:16px}
+:focus-visible{outline:3px solid #ffe14d;outline-offset:2px}
+.go{background:#ffe14d;color:#17090c}
+[hidden]{display:none!important}
+.pg{max-width:620px;margin:auto;padding:16px}
+h1{font-size:26px;font-weight:800;margin:8px 0}
+label{display:block;font-weight:700;margin:14px 0 6px}
+.err{color:#ffe14d;font-weight:700}
+nav{position:sticky;top:0;z-index:5;background:#a30f2d;display:flex;padding:10px 16px;max-width:620px;margin:auto}
+nav button{flex:1;border-radius:0}nav button:first-child{border-radius:10px 0 0 10px}nav button:last-child{border-radius:0 10px 10px 0}
+nav [aria-selected=true]{background:#fff6f1;color:#17090c}
+#st{position:sticky;top:64px;z-index:5;text-align:center;font-weight:700;background:#ffe14d;color:#17090c;padding:4px}
+.o{background:#7c0a21;border-radius:12px;padding:10px 12px;margin-bottom:10px;border:3px solid transparent}
+.o.ust{border-color:#ffe14d;background:#5c0618}
+.o header{display:flex;align-items:center}.o h2{flex:1;font-size:18px;margin:0}
+.o header button{background:none;color:#ffc9cf;font-size:14px;padding:8px 0 8px 12px}
+.o p{margin:2px 0 4px;color:#ffc9cf;font-size:15px}
+.ch{display:flex;flex-wrap:wrap;margin:-3px}.ch>*{margin:3px}
+.o .ch button{background:#a30f2d;padding:6px 12px}
+#tray{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#17090c;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}
+#tray>*{max-width:596px;margin-left:auto;margin-right:auto}
+#tray p{margin:0 auto 6px;font-size:14px;color:#ffc9cf}
+.ad{background:#fff6f1;color:#17090c;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:8px 12px}
+.ad[aria-pressed=true]{background:#ffe14d}
+#gh{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#ffe14d;color:#17090c;border-radius:10px;padding:10px 16px;font-weight:800;box-shadow:0 8px 20px #0008}
+.s{display:flex;align-items:center;border-bottom:1px solid #7c0a21;padding:6px 0}
+.s b{flex:1;font-size:18px}.s input{width:76px;text-align:center;font-weight:800;font-size:20px;margin:0 6px;padding:8px 4px}
+.s button{width:50px;font-size:22px;padding:0}
+</style></head><body>
+
+<form class="pg" id="giris" hidden><h1>Kumanda</h1><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><p class="err" id="ge" role="alert"></p><button class="go">Gir</button></form>
+
+<form class="pg" id="kur" hidden><h1>Kimler oynuyor?</h1><label for="isim">İsimleri virgülle ayırarak yaz</label><textarea id="isim" rows="5"></textarea><p><button class="go">Kaydet</button> <button type="button" id="vaz">Vazgeç</button></p></form>
+
+<div id="ana" hidden>
+ <nav role="tablist"><button role="tab" data-t="oyunlar">Oyunlar</button><button role="tab" data-t="puanlar">Puanlar</button></nav>
+ <div id="st" role="status" hidden></div>
+ <div class="pg" id="oyunlar"><div id="ol"></div>
+  <div id="tray"><p id="ip">İsmi tutup oyunun üstüne bırak</p><div class="ch" id="adlar"></div></div></div>
+ <div class="pg" id="puanlar" hidden><div id="pl"></div>
+  <p class="ch" style="margin-top:20px"><button id="duz">İsimleri düzenle</button><button id="sif">Puanları sıfırla</button></p></div>
+</div>
+<div id="gh" hidden></div>
+
+<script>
+const $=i=>document.getElementById(i);
+const OYUN=[['slot','İnsan Slot Makinesi'],['perde','Perde Oyunu'],['top','Tabağın Altındaki Renkli Top'],['mektup','Seneye Mektup'],['oreo','Oreo Yemece'],['yakala','Attığımı Yakala'],['ciz','Çizdiğini Hatırla'],['thunder','Thunder / Lightning'],['harf','Harfle Eşya Bul'],['vur','Gözü Kapalı Vur'],['sise','Şişe Sıralamaca']];
+const HATA={'pin-yanlis':'PIN yanlış.','pin-ayarlanmamis':"Vercel'de PIN ayarlanmamış. Ekledikten sonra Redeploy yap.",'veritabani-yok':"Veritabanı bağlı değil. Vercel'de Storage'dan ekleyip Redeploy yap.",'veritabani-hatasi':'Veritabanına ulaşılamıyor.'};
+const depo={al(k){try{return localStorage.getItem(k)}catch(e){return null}},koy(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let pin=depo.al('pin')||'',D=null,kuyruk=[],mesgul=false,surum=0,secili='',tab='oyunlar',rows={},duzen=false,pullT;
+
+async function iste(body){
+ const c=new AbortController(),z=setTimeout(()=>c.abort(),9000);
+ try{const r=await fetch('/api/state',{method:body?'POST':'GET',headers:Object.assign({'x-pin':encodeURIComponent(pin)},body?{'Content-Type':'application/json'}:{}),body:body&&JSON.stringify(body),signal:c.signal});
+  const j=await r.json();if(!r.ok)throw {hata:j.hata||'sunucu',kod:r.status};return j}
+ finally{clearTimeout(z)}
+}
+function durum(t){$('st').textContent=t;$('st').hidden=!t}
+function yaz(b){surum++;kuyruk.push(b);ciz();bosalt()}
+async function bosalt(){
+ if(mesgul||!kuyruk.length)return;mesgul=true;
+ try{const j=await iste(kuyruk[0]);kuyruk.shift();surum++;durum('');if(!kuyruk.length){D=j;ciz()}mesgul=false;bosalt()}
+ catch(e){mesgul=false;
+  if(e.kod===401){kuyruk=[];cik(e.hata);return}
+  if(e.kod===400){kuyruk.shift();durum('Bir işlem kaydedilemedi');bosalt();return}
+  durum(HATA[e.hata]||'Kaydedilemedi, tekrar deneniyor');setTimeout(bosalt,2000)}
+}
+async function cek(){
+ clearTimeout(pullT);const s=surum;
+ if(D&&!document.hidden&&!kuyruk.length)try{const j=await iste();if(s===surum&&!surukle){D=j;durum('');ciz()}}catch(e){if(e.kod===401)return cik(e.hata);durum('Bağlantı yok, tekrar deneniyor')}
+ pullT=setTimeout(cek,4000);
+}
+function cik(h){D=null;$('giris').hidden=false;$('ana').hidden=$('kur').hidden=true;$('ge').textContent=HATA[h]||(h?'Bağlanılamadı, tekrar dene.':'')}
+async function gir(){
+ try{D=await iste();depo.koy('pin',pin);$('giris').hidden=true;ciz();cek()}catch(e){cik(e.hata||'ag')}
+}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+
+function ciz(){
+ if(!D)return;const adlar=D.kisiler.map(k=>k.ad),kur=duzen||!adlar.length;
+ $('kur').hidden=!kur;$('ana').hidden=kur;$('vaz').hidden=!adlar.length;if(kur)return;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===tab));
+ $('oyunlar').hidden=tab!=='oyunlar';$('puanlar').hidden=tab!=='puanlar';
+ if(!surukle){
+  $('ol').replaceChildren(...OYUN.map(([id,ad])=>{
+   const o=el('section','o'),h=el('header'),l=D.oyunlar[id]||[],hep=l.length===adlar.length;o.dataset.o=id;
+   const b=el('button','',hep?'Boşalt':'Herkesi ekle');b.dataset.hep=id;h.append(el('h2','',ad),b);o.append(h);
+   if(l.length){const c=el('div','ch');l.forEach(n=>{const x=el('button','',n+' ×');x.dataset.cik=n;x.setAttribute('aria-label',n+' çıkar');c.append(x)});o.append(c)}
+   else o.append(el('p','','Henüz kimse yok'));return o}));
+  $('adlar').replaceChildren(...adlar.map(n=>{const b=el('button','ad',n);b.dataset.ad=n;b.setAttribute('aria-pressed',n===secili);return b}));
+  $('ip').textContent=secili?secili+' seçili, bir oyuna dokun':'İsmi tutup oyunun üstüne bırak';
+  $('oyunlar').style.paddingBottom=$('tray').offsetHeight+16+'px';
+ }
+ if(Object.keys(rows).join('|')!==adlar.join('|')){
+  rows={};$('pl').replaceChildren(...adlar.map((n,i)=>{const r=el('div','s'),a=el('button','','−'),v=el('input'),c=el('button','go','+');
+   a.dataset.d=-1;c.dataset.d=1;a.dataset.p=c.dataset.p=v.dataset.p=n;v.type='text';v.inputMode='numeric';v.id='p'+i;v.setAttribute('aria-label',n+' puanı');a.setAttribute('aria-label',n+' 1 azalt');c.setAttribute('aria-label',n+' 1 artır');
+   r.append(el('b','',n),a,v,c);rows[n]=v;return r}));
+ }
+ D.kisiler.forEach(k=>{if(document.activeElement!==rows[k.ad])rows[k.ad].value=k.puan});
+}
+const kisi=n=>D.kisiler.find(k=>k.ad===n);
+function puan(n,v){v=Math.max(-99999,Math.min(99999,v));if(kisi(n).puan===v)return;kisi(n).puan=v;yaz({islem:'puan',ad:n,puan:v})}
+function oyun(id,l){D.oyunlar[id]=D.kisiler.map(k=>k.ad).filter(n=>l.includes(n));yaz({islem:'oyun',oyun:id,kisiler:D.oyunlar[id]})}
+function ekle(id,n){const l=D.oyunlar[id]||[];if(!l.includes(n))oyun(id,l.concat(n));else ciz()}
+
+// Sürükle bırak: dokunmatik ekranda da çalışsın diye pointer olaylarıyla.
+let surukle=null,yutTik=false;
+const hedef=(x,y)=>{const e=document.elementFromPoint(x,y);return e&&!e.closest('#tray')?e.closest('.o'):null};
+function golge(){
+ const s=surukle;if(!s||!s.on)return;
+ const alt=innerHeight-$('tray').offsetHeight;
+ // Kenarda biraz bekleyince kaydır; sadece geçerken liste oynamasın.
+ const yon=s.y<130?-9:s.y>alt-70&&s.y<alt+20?9:0;
+ if(yon!==s.yon){s.yon=yon;s.t=Date.now()}else if(yon&&Date.now()-s.t>300)scrollBy(0,yon);
+ const h=hedef(s.x,s.y);document.querySelectorAll('.o.ust').forEach(o=>o!==h&&o.classList.remove('ust'));if(h)h.classList.add('ust');
+ requestAnimationFrame(golge);
+}
+document.addEventListener('pointerdown',e=>{yutTik=false;const b=e.target.closest('.ad');if(!b||surukle)return;
+ surukle={n:b.dataset.ad,id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false};try{b.setPointerCapture(e.pointerId)}catch(x){}});
+document.addEventListener('pointermove',e=>{const s=surukle;if(!s||e.pointerId!==s.id)return;s.x=e.clientX;s.y=e.clientY;
+ if(!s.on&&Math.hypot(s.x-s.x0,s.y-s.y0)>8){s.on=true;$('gh').textContent=s.n;$('gh').hidden=false;golge()}
+ if(s.on)$('gh').style.transform='translate('+(s.x-40)+'px,'+(s.y-58)+'px)'});
+function birak(e){const s=surukle;if(!s||e.pointerId!==s.id)return;surukle=null;$('gh').hidden=true;
+ if(!s.on)return;yutTik=true;const h=e.type==='pointerup'&&hedef(s.x,s.y);secili='';if(h)ekle(h.dataset.o,s.n);else ciz()}
+document.addEventListener('pointerup',birak);document.addEventListener('pointercancel',birak);
+document.addEventListener('contextmenu',e=>{if(e.target.closest('.ad'))e.preventDefault()});
+
+let sifT;
+document.addEventListener('click',e=>{
+ if(yutTik){yutTik=false;return}
+ const b=e.target.closest('button'),d=b?b.dataset:{};
+ if(d.t){tab=d.t;ciz();scrollTo(0,0)}
+ else if(d.ad){secili=secili===d.ad?'':d.ad;ciz()}
+ else if(d.cik){const id=b.closest('.o').dataset.o;oyun(id,D.oyunlar[id].filter(n=>n!==d.cik))}
+ else if(d.hep){const a=D.kisiler.map(k=>k.ad);oyun(d.hep,(D.oyunlar[d.hep]||[]).length===a.length?[]:a)}
+ else if(d.d){const v=rows[d.p];if(document.activeElement===v)v.blur();puan(d.p,kisi(d.p).puan+(+d.d))}
+ else if(b&&b.id==='duz'){duzen=true;$('isim').value=D.kisiler.map(k=>k.ad).join(', ');ciz()}
+ else if(b&&b.id==='vaz'){duzen=false;ciz()}
+ else if(b&&b.id==='sif'){clearTimeout(sifT);if(b.dataset.emin){delete b.dataset.emin;b.textContent='Puanları sıfırla';D.kisiler.forEach(k=>{k.puan=0});yaz({islem:'sifirla'})}
+  else{b.dataset.emin=1;b.textContent='Emin misin? Tekrar dokun';sifT=setTimeout(()=>{delete b.dataset.emin;b.textContent='Puanları sıfırla'},4000)}}
+ else if(secili&&e.target.closest('.o')){const n=secili;secili='';ekle(e.target.closest('.o').dataset.o,n)}
+});
+$('pl').addEventListener('focusin',e=>{if(e.target.select)e.target.select()});
+$('pl').addEventListener('change',e=>{const t=e.target,v=t.value.trim();if(/^[-−]?\d+$/.test(v))puan(t.dataset.p,parseInt(v.replace('−','-'),10));t.value=kisi(t.dataset.p).puan});
+$('pl').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+$('giris').addEventListener('submit',e=>{e.preventDefault();pin=$('pin').value.trim();gir()});
+$('kur').addEventListener('submit',e=>{e.preventDefault();const a=[...new Set($('isim').value.split(/[,\n]/).map(s=>s.trim().slice(0,24)).filter(Boolean))].slice(0,30);if(!a.length)return;
+ duzen=false;D.kisiler=a.map(n=>kisi(n)||{ad:n,puan:0});Object.keys(D.oyunlar).forEach(o=>{D.oyunlar[o]=D.oyunlar[o].filter(n=>a.includes(n))});yaz({islem:'isimler',isimler:a})});
+if(pin)gir();else cik();
+</script></body></html>
